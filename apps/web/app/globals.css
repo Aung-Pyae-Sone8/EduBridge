@@ -1,0 +1,187 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: #f9faf6;
+  --foreground: #182a25;
+  --card: #ffffff;
+  --card-foreground: #182a25;
+  --popover: #ffffff;
+  --popover-foreground: #182a25;
+  --primary: #12614e;
+  --primary-foreground: #ffffff;
+  --secondary: #eaf3ed;
+  --secondary-foreground: #185340;
+  --muted: #eef1ec;
+  --muted-foreground: #53665e;
+  --accent: #dcece4;
+  --accent-foreground: #154c3c;
+  --destructive: #a52c36;
+  --destructive-background: #fff1f1;
+  --border: #dce5dd;
+  --input: #cad8ce;
+  --ring: #1d826b;
+  --brand-deep: #103b30;
+  --feature-warm: #f6efe4;
+  --radius: 0.85rem;
+  --body-font: 'Inter Variable', Arial, sans-serif;
+  --heading-font: 'DM Sans Variable', Arial, sans-serif;
+}
+
+.dark {
+  --background: #101a17;
+  --foreground: #ebf4ef;
+  --card: #17241f;
+  --card-foreground: #ebf4ef;
+  --popover: #192821;
+  --popover-foreground: #ebf4ef;
+  --primary: #8cd3b5;
+  --primary-foreground: #102b21;
+  --secondary: #20372d;
+  --secondary-foreground: #c9ebdb;
+  --muted: #22312b;
+  --muted-foreground: #adbbb4;
+  --accent: #294539;
+  --accent-foreground: #e0f4e9;
+  --destructive: #ff9da4;
+  --destructive-background: #372126;
+  --border: #324039;
+  --input: #41574b;
+  --ring: #81d0ad;
+  --brand-deep: #183c30;
+  --feature-warm: #342e26;
+}
+
+@theme inline {
+  --font-sans: var(--body-font);
+  --font-display: var(--heading-font);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-background: var(--destructive-background);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand-deep: var(--brand-deep);
+  --color-feature-warm: var(--feature-warm);
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--heading-font);
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-3 outline-ring;
+  }
+  ::selection {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.site-width {
+  @apply mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12;
+}
+.hero-title {
+  font-size: clamp(2.55rem, 4.7vw, 4.25rem);
+  line-height: 0.99;
+  letter-spacing: -0.068em;
+}
+.hero-image {
+  isolation: isolate;
+  box-shadow: 0 22px 64px -43px #1e4a36a1;
+}
+.pattern-panel {
+  background-image:
+    radial-gradient(circle at 15% 15%, #2a6956 0, transparent 49%),
+    radial-gradient(circle at 94% 99%, #397c5e 0, transparent 53%);
+}
+.course-art {
+  background-color: var(--secondary);
+  background-image:
+    radial-gradient(
+      ellipse at 108% 115%,
+      transparent 44%,
+      #519b7d24 44.5%,
+      #519b7d24 45.1%,
+      transparent 45.7%
+    ),
+    radial-gradient(
+      ellipse at 108% 115%,
+      transparent 59%,
+      #519b7d2b 59.5%,
+      #519b7d2b 60.1%,
+      transparent 60.7%
+    ),
+    radial-gradient(
+      ellipse at 108% 115%,
+      transparent 74%,
+      #519b7d2b 74.5%,
+      #519b7d2b 75.1%,
+      transparent 75.7%
+    );
+}
+.course-art-warm {
+  background-color: var(--feature-warm);
+  background-image:
+    radial-gradient(
+      ellipse at 108% 115%,
+      transparent 44%,
+      #b7895334 44.5%,
+      #b7895334 45.1%,
+      transparent 45.7%
+    ),
+    radial-gradient(
+      ellipse at 108% 115%,
+      transparent 59%,
+      #b7895334 59.5%,
+      #b7895334 60.1%,
+      transparent 60.7%
+    ),
+    radial-gradient(
+      ellipse at 108% 115%,
+      transparent 74%,
+      #b7895334 74.5%,
+      #b7895334 75.1%,
+      transparent 75.7%
+    );
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

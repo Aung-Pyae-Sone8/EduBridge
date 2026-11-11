@@ -1,0 +1,630 @@
+// Schema for Prisma ORM 7. Connection configuration belongs in prisma.config.ts.
+generator client {
+  provider        = "prisma-client"
+  output          = "../generated/prisma"
+  previewFeatures = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum CourseLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum CourseStatus {
+  DRAFT
+  PUBLISHED
+  HIDDEN
+}
+
+enum CourseReviewStatus {
+  UNSUBMITTED
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum LessonFormat {
+  TEXT
+  VIDEO
+  DOCUMENT
+}
+
+enum ResourceKind {
+  VIDEO
+  PDF
+  CAPTIONS
+}
+
+enum MediaState {
+  PENDING
+  READY
+  DELETING
+  DELETED
+}
+
+enum RecommendationMethod {
+  CONTENT
+  POPULARITY
+}
+
+enum ModerationAction {
+  PROVISION_INSTRUCTOR
+  DISABLE_ACCOUNT
+  ENABLE_ACCOUNT
+  HIDE_COURSE
+  RESTORE_COURSE
+  APPROVE_COURSE
+  REJECT_COURSE
+}
+
+model User {
+  id                String             @id @default(uuid()) @db.Uuid
+  roleId            String             @db.Uuid
+  email             String             @unique @db.VarChar(254)
+  displayName       String             @db.VarChar(120)
+  passwordHash      String?
+  emailVerifiedAt   DateTime?          @db.Timestamptz(3)
+  disabledAt        DateTime?          @db.Timestamptz(3)
+  createdAt         DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @db.Timestamptz(3)
+  role              Role               @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  studentProfile    StudentProfile?
+  instructorProfile InstructorProfile?
+  sessions          RefreshSession[]
+  challenges        AccountChallenge[]
+  devices           UserDevice[]
+  uploads           MediaAsset[]
+  notifications     Notification[]
+  moderationActions AuditEvent[]       @relation("AuditActor")
+  filedReports      ContentReport[]    @relation("FiledReports")
+  resolvedReports   ContentReport[]    @relation("ResolvedReports")
+  moderationTargets AuditEvent[]       @relation("AuditUserTarget")
+
+  @@index([roleId])
+}
+
+model Role {
+  id          String           @id @default(uuid()) @db.Uuid
+  code        String           @unique @db.VarChar(40)
+  users       User[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id    String           @id @default(uuid()) @db.Uuid
+  code  String           @unique @db.VarChar(80)
+  roles RolePermission[]
+}
+
+model RolePermission {
+  roleId       String     @db.Uuid
+  permissionId String     @db.Uuid
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+}
+
+model StudentProfile {
+  userId             String                   @id @db.Uuid
+  user               User                     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  enrollments        Enrollment[]
+  topicPreferences   StudentTopicPreference[]
+  recommendationRuns RecommendationRun[]
+}
+
+model InstructorProfile {
+  userId            String                 @id @db.Uuid
+  user              User                   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  courses           Course[]
+  gradedSubmissions AssignmentSubmission[]
+}
+
+enum AccountChallengeKind {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+  INSTRUCTOR_INVITE
+}
+
+model AccountChallenge {
+  userId    String               @db.Uuid
+  kind      AccountChallengeKind
+  tokenHash String               @unique @db.Char(64)
+  expiresAt DateTime             @db.Timestamptz(3)
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, kind])
+  @@index([expiresAt])
+}
+
+model RefreshSession {
+  id        String            @id @default(uuid()) @db.Uuid
+  userId    String            @db.Uuid
+  deviceId  String?           @db.Uuid
+  tokenHash String            @unique @db.Char(64)
+  createdAt DateTime          @default(now()) @db.Timestamptz(3)
+  expiresAt DateTime          @db.Timestamptz(3)
+  revokedAt DateTime?         @db.Timestamptz(3)
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device    UserDevice?       @relation(fields: [deviceId, userId], references: [id, userId], onDelete: Restrict)
+  rotations RefreshRotation[]
+
+  @@index([userId])
+  @@index([deviceId, userId])
+  @@index([expiresAt])
+}
+
+model RefreshRotation {
+  tokenHash String         @id @db.Char(64)
+  sessionId String         @db.Uuid
+  session   RefreshSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+}
+
+model CourseCategory {
+  id      String   @id @default(uuid()) @db.Uuid
+  slug    String   @unique @db.VarChar(80)
+  label   String   @db.VarChar(120)
+  courses Course[]
+}
+
+model Topic {
+  id          String                   @id @default(uuid()) @db.Uuid
+  slug        String                   @unique @db.VarChar(80)
+  label       String                   @db.VarChar(120)
+  courses     CourseTopic[]
+  preferences StudentTopicPreference[]
+}
+
+model Course {
+  id               String                   @id @default(uuid()) @db.Uuid
+  instructorId     String                   @db.Uuid
+  categoryId       String                   @db.Uuid
+  slug             String                   @unique @db.VarChar(140)
+  title            String                   @db.VarChar(180)
+  summary          String
+  objectives       String[]                 @default([])
+  thumbnailUrl     String?                  @db.VarChar(2048)
+  level            CourseLevel
+  status           CourseStatus             @default(DRAFT)
+  reviewStatus     CourseReviewStatus       @default(UNSUBMITTED)
+  submittedAt      DateTime?                @db.Timestamptz(3)
+  reviewedAt       DateTime?                @db.Timestamptz(3)
+  reviewReason     String?                  @db.VarChar(500)
+  moderatedAt      DateTime?                @db.Timestamptz(3)
+  archivedAt       DateTime?                @db.Timestamptz(3)
+  publishedAt      DateTime?                @db.Timestamptz(3)
+  createdAt        DateTime                 @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime                 @updatedAt @db.Timestamptz(3)
+  instructor       InstructorProfile        @relation(fields: [instructorId], references: [userId], onDelete: Restrict)
+  category         CourseCategory           @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  topics           CourseTopic[]
+  sections         CourseSection[]
+  enrollments      Enrollment[]
+  quizzes          Quiz[]
+  assignments      Assignment[]
+  recommendations  LearningRecommendation[]
+  moderationEvents AuditEvent[]
+  reports          ContentReport[]
+
+  @@index([status, publishedAt(sort: Desc), id])
+  @@index([status, level, publishedAt(sort: Desc), id])
+  @@index([categoryId, status, publishedAt(sort: Desc), id])
+  @@index([instructorId, status])
+  @@index([reviewStatus, submittedAt, id])
+}
+
+model CourseTopic {
+  courseId String @db.Uuid
+  topicId  String @db.Uuid
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  topic    Topic  @relation(fields: [topicId], references: [id], onDelete: Restrict)
+
+  @@id([courseId, topicId])
+  @@index([topicId, courseId])
+}
+
+model StudentTopicPreference {
+  studentId String         @db.Uuid
+  topicId   String         @db.Uuid
+  student   StudentProfile @relation(fields: [studentId], references: [userId], onDelete: Restrict)
+  topic     Topic          @relation(fields: [topicId], references: [id], onDelete: Restrict)
+
+  @@id([studentId, topicId])
+  @@index([topicId])
+}
+
+model CourseSection {
+  id       String   @id @default(uuid()) @db.Uuid
+  courseId String   @db.Uuid
+  title    String   @db.VarChar(180)
+  position Int
+  course   Course   @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  lessons  Lesson[]
+
+  @@unique([courseId, position])
+  @@unique([id, courseId])
+}
+
+model Lesson {
+  id              String           @id @default(uuid()) @db.Uuid
+  sectionId       String           @db.Uuid
+  courseId        String           @db.Uuid
+  title           String           @db.VarChar(180)
+  body            String
+  format          LessonFormat     @default(TEXT)
+  durationSeconds Int?
+  previewable     Boolean          @default(false)
+  position        Int
+  section         CourseSection    @relation(fields: [sectionId, courseId], references: [id, courseId], onDelete: Restrict)
+  resources       LessonResource[]
+  activities      LessonActivity[]
+  quizzes         Quiz[]
+  progress        LessonProgress[]
+
+  @@unique([sectionId, position])
+  @@unique([id, courseId])
+  @@index([courseId])
+}
+
+model LessonResource {
+  id       String       @id @default(uuid()) @db.Uuid
+  lessonId String       @db.Uuid
+  assetId  String       @db.Uuid
+  kind     ResourceKind
+  label    String       @db.VarChar(180)
+  position Int
+  lesson   Lesson       @relation(fields: [lessonId], references: [id], onDelete: Restrict)
+  asset    MediaAsset   @relation(fields: [assetId], references: [id], onDelete: Restrict)
+
+  @@unique([lessonId, position])
+  @@unique([lessonId, assetId])
+  @@index([assetId])
+}
+
+model MediaAsset {
+  id                 String                 @id @default(uuid()) @db.Uuid
+  uploadedById       String                 @db.Uuid
+  objectKey          String                 @unique
+  originalName       String                 @db.VarChar(255)
+  contentType        String                 @db.VarChar(120)
+  byteSize           BigInt?
+  sha256             String?                @db.Char(64)
+  state              MediaState             @default(PENDING)
+  createdAt          DateTime               @default(now()) @db.Timestamptz(3)
+  readyAt            DateTime?              @db.Timestamptz(3)
+  deletedAt          DateTime?              @db.Timestamptz(3)
+  uploadedBy         User                   @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  lessonResources    LessonResource[]
+  submissions        AssignmentSubmission[]
+  assignmentUploadId String?                @db.Uuid
+  assignmentUpload   Assignment?            @relation(fields: [assignmentUploadId], references: [id], onDelete: Restrict)
+
+  @@index([uploadedById])
+  @@index([assignmentUploadId])
+  @@index([state, createdAt])
+}
+
+model Enrollment {
+  id             String                 @id @default(uuid()) @db.Uuid
+  studentId      String                 @db.Uuid
+  courseId       String                 @db.Uuid
+  enrolledAt     DateTime               @default(now()) @db.Timestamptz(3)
+  student        StudentProfile         @relation(fields: [studentId], references: [userId], onDelete: Restrict)
+  course         Course                 @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  lessonProgress LessonProgress[]
+  lessonActivity LessonActivity[]
+  quizAttempts   QuizAttempt[]
+  submissions    AssignmentSubmission[]
+  certificate    Certificate?
+
+  @@unique([studentId, courseId])
+  @@unique([id, courseId])
+  @@index([courseId, enrolledAt, id])
+}
+
+model LessonProgress {
+  enrollmentId String       @db.Uuid
+  lessonId     String       @db.Uuid
+  courseId     String       @db.Uuid
+  completedAt  DateTime     @default(now()) @db.Timestamptz(3)
+  enrollment   Enrollment   @relation(fields: [enrollmentId, courseId], references: [id, courseId], onDelete: Restrict)
+  lesson       Lesson       @relation(fields: [lessonId, courseId], references: [id, courseId], onDelete: Restrict)
+  syncRecords  SyncRecord[]
+
+  @@id([enrollmentId, lessonId])
+  @@index([lessonId, courseId])
+}
+
+model LessonActivity {
+  enrollmentId    String     @db.Uuid
+  lessonId        String     @db.Uuid
+  courseId        String     @db.Uuid
+  startedAt       DateTime   @default(now()) @db.Timestamptz(3)
+  lastSeenAt      DateTime   @default(now()) @db.Timestamptz(3)
+  positionSeconds Int?
+  secondsSpent    Int        @default(0)
+  revision        Int        @default(0)
+  enrollment      Enrollment @relation(fields: [enrollmentId, courseId], references: [id, courseId], onDelete: Restrict)
+  lesson          Lesson     @relation(fields: [lessonId, courseId], references: [id, courseId], onDelete: Restrict)
+
+  @@id([enrollmentId, lessonId])
+  @@index([enrollmentId, lastSeenAt(sort: Desc), lessonId])
+  @@index([lessonId, courseId])
+}
+
+enum QuestionKind {
+  SINGLE
+  MULTIPLE
+  TRUE_FALSE
+  SHORT_ANSWER
+}
+
+enum QuizAttemptStatus {
+  IN_PROGRESS
+  PENDING_GRADE
+  GRADED
+  EXPIRED
+}
+
+model Quiz {
+  id                 String        @id @default(uuid()) @db.Uuid
+  courseId           String        @db.Uuid
+  lessonId           String?       @db.Uuid
+  title              String        @db.VarChar(180)
+  required           Boolean       @default(false)
+  passPercent        Int
+  timeLimitSeconds   Int           @default(900)
+  randomizeQuestions Boolean       @default(false)
+  randomizeOptions   Boolean       @default(false)
+  course             Course        @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  lesson             Lesson?       @relation(fields: [lessonId, courseId], references: [id, courseId], onDelete: Restrict)
+  questions          Question[]
+  attempts           QuizAttempt[]
+
+  @@unique([id, courseId])
+  @@index([courseId, required])
+  @@index([lessonId, courseId])
+}
+
+model Question {
+  id          String         @id @default(uuid()) @db.Uuid
+  quizId      String         @db.Uuid
+  prompt      String
+  explanation String?
+  kind        QuestionKind   @default(SINGLE)
+  position    Int
+  quiz        Quiz           @relation(fields: [quizId], references: [id], onDelete: Restrict)
+  options     AnswerOption[]
+  responses   QuizResponse[]
+
+  @@unique([quizId, position])
+  @@unique([id, quizId])
+}
+
+model AnswerOption {
+  id         String          @id @default(uuid()) @db.Uuid
+  questionId String          @db.Uuid
+  text       String
+  position   Int
+  isCorrect  Boolean         @default(false)
+  question   Question        @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  selections QuizSelection[]
+
+  @@unique([questionId, position])
+  @@unique([id, questionId])
+}
+
+model QuizAttempt {
+  id            String            @id @default(uuid()) @db.Uuid
+  enrollmentId  String            @db.Uuid
+  quizId        String            @db.Uuid
+  courseId      String            @db.Uuid
+  attemptKey    String            @db.Uuid
+  requestHash   String?           @db.Char(64)
+  correctCount  Int?
+  questionCount Int
+  passed        Boolean?
+  startedAt     DateTime          @default(now()) @db.Timestamptz(3)
+  expiresAt     DateTime?         @db.Timestamptz(3)
+  submittedAt   DateTime?         @db.Timestamptz(3)
+  gradedAt      DateTime?         @db.Timestamptz(3)
+  status        QuizAttemptStatus @default(IN_PROGRESS)
+  presentation  Json?
+  enrollment    Enrollment        @relation(fields: [enrollmentId, courseId], references: [id, courseId], onDelete: Restrict)
+  quiz          Quiz              @relation(fields: [quizId, courseId], references: [id, courseId], onDelete: Restrict)
+  responses     QuizResponse[]
+
+  @@unique([enrollmentId, quizId, attemptKey])
+  @@unique([id, quizId])
+  @@unique([enrollmentId, quizId], map: "QuizAttempt_one_in_progress", where: raw("(status = 'IN_PROGRESS'::\"QuizAttemptStatus\")"))
+  @@index([quizId, enrollmentId])
+  @@index([enrollmentId, quizId, passed])
+}
+
+model QuizResponse {
+  attemptId  String          @db.Uuid
+  questionId String          @db.Uuid
+  quizId     String          @db.Uuid
+  text       String?
+  isCorrect  Boolean?
+  feedback   String?
+  attempt    QuizAttempt     @relation(fields: [attemptId, quizId], references: [id, quizId], onDelete: Restrict)
+  question   Question        @relation(fields: [questionId, quizId], references: [id, quizId], onDelete: Restrict)
+  selections QuizSelection[]
+
+  @@id([attemptId, questionId])
+  @@index([questionId, quizId])
+}
+
+model QuizSelection {
+  attemptId  String       @db.Uuid
+  questionId String       @db.Uuid
+  optionId   String       @db.Uuid
+  response   QuizResponse @relation(fields: [attemptId, questionId], references: [attemptId, questionId], onDelete: Restrict)
+  option     AnswerOption @relation(fields: [optionId, questionId], references: [id, questionId], onDelete: Restrict)
+
+  @@id([attemptId, questionId, optionId])
+  @@index([optionId, questionId])
+}
+
+model Assignment {
+  id                String                 @id @default(uuid()) @db.Uuid
+  courseId          String                 @db.Uuid
+  title             String                 @db.VarChar(180)
+  prompt            String
+  dueAt             DateTime               @db.Timestamptz(3)
+  allowFile         Boolean                @default(true)
+  allowText         Boolean                @default(false)
+  allowResubmission Boolean                @default(true)
+  course            Course                 @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  submissions       AssignmentSubmission[]
+  uploads           MediaAsset[]
+
+  @@unique([id, courseId])
+  @@index([courseId, dueAt, id])
+}
+
+model AssignmentSubmission {
+  enrollmentId String             @db.Uuid
+  assignmentId String             @db.Uuid
+  courseId     String             @db.Uuid
+  assetId      String?            @db.Uuid
+  text         String?
+  revision     Int                @default(1)
+  submittedAt  DateTime           @default(now()) @db.Timestamptz(3)
+  gradePercent Int?
+  feedback     String?
+  gradedAt     DateTime?          @db.Timestamptz(3)
+  gradedById   String?            @db.Uuid
+  enrollment   Enrollment         @relation(fields: [enrollmentId, courseId], references: [id, courseId], onDelete: Restrict)
+  assignment   Assignment         @relation(fields: [assignmentId, courseId], references: [id, courseId], onDelete: Restrict)
+  asset        MediaAsset?        @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  gradedBy     InstructorProfile? @relation(fields: [gradedById], references: [userId], onDelete: Restrict)
+
+  @@id([enrollmentId, assignmentId])
+  @@index([assignmentId, gradedAt, submittedAt])
+  @@index([assetId])
+  @@index([gradedById])
+}
+
+model Certificate {
+  enrollmentId      String     @id @db.Uuid
+  reference         String     @unique @db.Uuid
+  issuedName        String     @db.VarChar(120)
+  issuedCourseTitle String     @db.VarChar(180)
+  issuedAt          DateTime   @default(now()) @db.Timestamptz(3)
+  enrollment        Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+}
+
+model RecommendationRun {
+  id            String                   @id @default(uuid()) @db.Uuid
+  studentId     String                   @db.Uuid
+  method        RecommendationMethod
+  rankerVersion String                   @db.VarChar(80)
+  createdAt     DateTime                 @default(now()) @db.Timestamptz(3)
+  student       StudentProfile           @relation(fields: [studentId], references: [userId], onDelete: Restrict)
+  items         LearningRecommendation[]
+
+  @@index([studentId, createdAt(sort: Desc), id])
+  @@index([createdAt])
+}
+
+model LearningRecommendation {
+  runId    String            @db.Uuid
+  courseId String            @db.Uuid
+  rank     Int
+  score    Float?
+  reason   String            @db.VarChar(240)
+  run      RecommendationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  course   Course            @relation(fields: [courseId], references: [id], onDelete: Restrict)
+
+  @@id([runId, courseId])
+  @@unique([runId, rank])
+  @@index([courseId])
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  kind      String    @db.VarChar(60)
+  message   String    @db.VarChar(240)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  readAt    DateTime? @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc), id])
+}
+
+model UserDevice {
+  id             String           @id @default(uuid()) @db.Uuid
+  userId         String           @db.Uuid
+  installationId String           @db.Uuid
+  label          String?          @db.VarChar(120)
+  createdAt      DateTime         @default(now()) @db.Timestamptz(3)
+  lastSeenAt     DateTime         @default(now()) @db.Timestamptz(3)
+  revokedAt      DateTime?        @db.Timestamptz(3)
+  user           User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  syncRecords    SyncRecord[]
+  sessions       RefreshSession[]
+
+  @@unique([id, userId])
+  @@unique([userId, installationId])
+}
+
+model SyncRecord {
+  deviceId         String         @db.Uuid
+  operationId      String         @db.Uuid
+  enrollmentId     String         @db.Uuid
+  lessonId         String         @db.Uuid
+  requestHash      String         @db.Char(64)
+  clientOccurredAt DateTime       @db.Timestamptz(3)
+  receivedAt       DateTime       @default(now()) @db.Timestamptz(3)
+  device           UserDevice     @relation(fields: [deviceId], references: [id], onDelete: Restrict)
+  completion       LessonProgress @relation(fields: [enrollmentId, lessonId], references: [enrollmentId, lessonId], onDelete: Restrict)
+
+  @@id([deviceId, operationId])
+  @@index([enrollmentId, lessonId])
+  @@index([receivedAt])
+}
+
+model AuditEvent {
+  id           String           @id @default(uuid()) @db.Uuid
+  actorId      String           @db.Uuid
+  targetUserId String?          @db.Uuid
+  courseId     String?          @db.Uuid
+  action       ModerationAction
+  reason       String           @db.VarChar(500)
+  occurredAt   DateTime         @default(now()) @db.Timestamptz(3)
+  actor        User             @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict)
+  targetUser   User?            @relation("AuditUserTarget", fields: [targetUserId], references: [id], onDelete: Restrict)
+  course       Course?          @relation(fields: [courseId], references: [id], onDelete: Restrict)
+
+  @@index([actorId, occurredAt])
+  @@index([targetUserId, occurredAt])
+  @@index([courseId, occurredAt])
+}
+
+model ContentReport {
+  id           String    @id @default(uuid()) @db.Uuid
+  courseId     String    @db.Uuid
+  reporterId   String    @db.Uuid
+  reason       String    @db.VarChar(500)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  resolvedAt   DateTime? @db.Timestamptz(3)
+  resolvedById String?   @db.Uuid
+  resolution   String?   @db.VarChar(500)
+  course       Course    @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  reporter     User      @relation("FiledReports", fields: [reporterId], references: [id], onDelete: Restrict)
+  resolvedBy   User?     @relation("ResolvedReports", fields: [resolvedById], references: [id], onDelete: Restrict)
+
+  @@unique([courseId, reporterId])
+  @@index([resolvedAt, createdAt, id])
+}

@@ -1,0 +1,39 @@
+{
+  "name": "edubridge",
+  "private": true,
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22.13 <23"
+  },
+  "scripts": {
+    "build:shared": "pnpm --filter \"./packages/**\" -r build",
+    "dev": "pnpm build:shared && pnpm --parallel --filter @edubridge/web --filter @edubridge/api dev",
+    "dev:web": "pnpm --filter @edubridge/web^... -r build && pnpm --filter @edubridge/web dev",
+    "dev:api": "pnpm build:shared && pnpm --filter @edubridge/api dev",
+    "dev:mobile": "pnpm --filter @edubridge/mobile dev",
+    "build": "pnpm -r build",
+    "lint": "eslint .",
+    "typecheck": "pnpm build:shared && pnpm -r typecheck",
+    "test": "pnpm build:shared && pnpm -r test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "start:web": "pnpm --filter @edubridge/web start",
+    "start:api": "pnpm --filter @edubridge/api start",
+    "db:generate": "pnpm --filter @edubridge/api db:generate",
+    "db:validate": "pnpm --filter @edubridge/api db:validate",
+    "db:migrate:dev": "pnpm --filter @edubridge/api db:migrate:dev",
+    "db:migrate:deploy": "pnpm --filter @edubridge/api db:migrate:deploy",
+    "infra:config": "docker compose --env-file infrastructure/docker/.env -f infrastructure/docker/compose.yml config --quiet",
+    "infra:up": "docker compose --env-file infrastructure/docker/.env -f infrastructure/docker/compose.yml up -d --wait",
+    "infra:down": "docker compose --env-file infrastructure/docker/.env -f infrastructure/docker/compose.yml down"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "@types/node": "^22.0.0",
+    "eslint": "^10.0.0",
+    "prettier": "^3.6.0",
+    "tsx": "^4.21.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.50.0"
+  }
+}

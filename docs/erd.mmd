@@ -1,0 +1,273 @@
+erDiagram
+    Role ||..o{ User : role
+    Role ||--o{ RolePermission : role
+    Permission ||--o{ RolePermission : permission
+    User ||--o| StudentProfile : user
+    User ||--o| InstructorProfile : user
+    User ||..o{ RefreshSession : user
+    InstructorProfile ||..o{ Course : instructor
+    CourseCategory ||..o{ Course : category
+    Course ||--o{ CourseTopic : course
+    Topic ||--o{ CourseTopic : topic
+    StudentProfile ||--o{ StudentTopicPreference : student
+    Topic ||--o{ StudentTopicPreference : topic
+    Course ||..o{ CourseSection : course
+    CourseSection ||..o{ Lesson : section
+    Lesson ||..o{ LessonResource : lesson
+    MediaAsset ||..o{ LessonResource : asset
+    User ||..o{ MediaAsset : uploadedBy
+    StudentProfile ||..o{ Enrollment : student
+    Course ||..o{ Enrollment : course
+    Enrollment ||..o{ LessonProgress : enrollment
+    Lesson ||..o{ LessonProgress : lesson
+    Course ||..o{ Quiz : course
+    Quiz ||..o{ Question : quiz
+    Question ||..o{ AnswerOption : question
+    Enrollment ||..o{ QuizAttempt : enrollment
+    Quiz ||..o{ QuizAttempt : quiz
+    QuizAttempt ||..o{ QuizResponse : attempt
+    Question ||..o{ QuizResponse : question
+    AnswerOption ||..o{ QuizResponse : selectedOption
+    Course ||..o{ Assignment : course
+    Enrollment ||..o{ AssignmentSubmission : enrollment
+    Assignment ||..o{ AssignmentSubmission : assignment
+    MediaAsset ||..o{ AssignmentSubmission : asset
+    InstructorProfile o|..o{ AssignmentSubmission : gradedBy
+    Enrollment ||--o| Certificate : enrollment
+    StudentProfile ||..o{ RecommendationRun : student
+    RecommendationRun ||--o{ LearningRecommendation : run
+    Course ||--o{ LearningRecommendation : course
+    User ||..o{ Notification : user
+    User ||..o{ UserDevice : user
+    UserDevice ||--o{ SyncRecord : device
+    LessonProgress ||..o{ SyncRecord : completion
+    User ||..o{ AuditEvent : actor
+    User o|..o{ AuditEvent : targetUser
+    Course o|..o{ AuditEvent : course
+
+    User {
+        UUID id PK
+        UUID roleId FK
+        String email UK
+        String displayName
+        String passwordHash
+        timestamptz disabledAt "nullable"
+        timestamptz createdAt
+        timestamptz updatedAt
+    }
+    Role {
+        UUID id PK
+        String code UK
+    }
+    Permission {
+        UUID id PK
+        String code UK
+    }
+    RolePermission {
+        UUID roleId PK, FK
+        UUID permissionId PK, FK
+    }
+    StudentProfile {
+        UUID userId PK, FK
+    }
+    InstructorProfile {
+        UUID userId PK, FK
+    }
+    RefreshSession {
+        UUID id PK
+        UUID userId FK
+        String tokenHash UK
+        timestamptz createdAt
+        timestamptz expiresAt
+        timestamptz revokedAt "nullable"
+    }
+    CourseCategory {
+        UUID id PK
+        String slug UK
+        String label
+    }
+    Topic {
+        UUID id PK
+        String slug UK
+        String label
+    }
+    Course {
+        UUID id PK
+        UUID instructorId FK
+        UUID categoryId FK
+        String slug UK
+        String title
+        String summary
+        CourseLevel level
+        CourseStatus status
+        timestamptz publishedAt "nullable"
+        timestamptz createdAt
+        timestamptz updatedAt
+    }
+    CourseTopic {
+        UUID courseId PK, FK
+        UUID topicId PK, FK
+    }
+    StudentTopicPreference {
+        UUID studentId PK, FK
+        UUID topicId PK, FK
+    }
+    CourseSection {
+        UUID id PK
+        UUID courseId FK
+        String title
+        Int position
+    }
+    Lesson {
+        UUID id PK
+        UUID sectionId FK
+        UUID courseId FK
+        String title
+        String body
+        Int position
+    }
+    LessonResource {
+        UUID id PK
+        UUID lessonId FK
+        UUID assetId FK
+        ResourceKind kind
+        String label
+        Int position
+    }
+    MediaAsset {
+        UUID id PK
+        UUID uploadedById FK
+        String objectKey UK
+        String originalName
+        String contentType
+        BigInt byteSize "nullable"
+        String sha256 "nullable"
+        MediaState state
+        timestamptz createdAt
+        timestamptz readyAt "nullable"
+        timestamptz deletedAt "nullable"
+    }
+    Enrollment {
+        UUID id PK
+        UUID studentId FK
+        UUID courseId FK
+        timestamptz enrolledAt
+    }
+    LessonProgress {
+        UUID enrollmentId PK, FK
+        UUID lessonId PK, FK
+        UUID courseId FK
+        timestamptz completedAt
+    }
+    Quiz {
+        UUID id PK
+        UUID courseId FK
+        String title
+        Boolean required
+        Int passPercent
+    }
+    Question {
+        UUID id PK
+        UUID quizId FK
+        String prompt
+        Int position
+    }
+    AnswerOption {
+        UUID id PK
+        UUID questionId FK
+        String text
+        Int position
+        Boolean isCorrect
+    }
+    QuizAttempt {
+        UUID id PK
+        UUID enrollmentId FK
+        UUID quizId FK
+        UUID courseId FK
+        UUID attemptKey
+        String requestHash
+        Int correctCount
+        Int questionCount
+        Boolean passed
+        timestamptz submittedAt
+    }
+    QuizResponse {
+        UUID attemptId PK, FK
+        UUID questionId PK, FK
+        UUID quizId FK
+        UUID selectedOptionId FK
+    }
+    Assignment {
+        UUID id PK
+        UUID courseId FK
+        String title
+        String prompt
+        timestamptz dueAt
+    }
+    AssignmentSubmission {
+        UUID enrollmentId PK, FK
+        UUID assignmentId PK, FK
+        UUID courseId FK
+        UUID assetId FK
+        Int revision
+        timestamptz submittedAt
+        Int gradePercent "nullable"
+        String feedback "nullable"
+        timestamptz gradedAt "nullable"
+        UUID gradedById FK "nullable"
+    }
+    Certificate {
+        UUID enrollmentId PK, FK
+        UUID reference UK
+        String issuedName
+        String issuedCourseTitle
+        timestamptz issuedAt
+    }
+    RecommendationRun {
+        UUID id PK
+        UUID studentId FK
+        RecommendationMethod method
+        String rankerVersion
+        timestamptz createdAt
+    }
+    LearningRecommendation {
+        UUID runId PK, FK
+        UUID courseId PK, FK
+        Int rank
+        Float score "nullable"
+        String reason
+    }
+    Notification {
+        UUID id PK
+        UUID userId FK
+        String kind
+        String message
+        timestamptz createdAt
+        timestamptz readAt "nullable"
+    }
+    UserDevice {
+        UUID id PK
+        UUID userId FK
+        UUID installationId
+        timestamptz createdAt
+        timestamptz lastSeenAt
+        timestamptz revokedAt "nullable"
+    }
+    SyncRecord {
+        UUID deviceId PK, FK
+        UUID operationId PK
+        UUID enrollmentId FK
+        UUID lessonId FK
+        String requestHash
+        timestamptz clientOccurredAt
+        timestamptz receivedAt
+    }
+    AuditEvent {
+        UUID id PK
+        UUID actorId FK
+        UUID targetUserId FK "nullable"
+        UUID courseId FK "nullable"
+        ModerationAction action
+        String reason
+        timestamptz occurredAt
+    }

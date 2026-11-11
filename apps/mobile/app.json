@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "EduBridge Myanmar",
+    "slug": "edubridge-myanmar",
+    "version": "0.0.0",
+    "platforms": ["android"],
+    "android": {
+      "package": "org.edubridge.myanmar"
+    }
+  }
+}

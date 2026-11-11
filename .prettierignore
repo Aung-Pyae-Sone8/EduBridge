@@ -1,0 +1,11 @@
+pnpm-lock.yaml
+docs/
+**/generated/
+**/dist/
+**/.next/
+**/.expo/
+**/.venv/
+**/android/
+**/ios/
+**/next-env.d.ts
+apps/recommendation-service/build/
