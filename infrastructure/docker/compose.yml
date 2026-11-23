@@ -1,7 +1,7 @@
 name: edubridge
 services:
   postgres:
-    image: postgres:17-alpine
+    image: postgres:17-alpine3.22
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-edubridge}
       POSTGRES_DB: ${POSTGRES_DB:-edubridge}

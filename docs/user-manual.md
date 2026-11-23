@@ -1,0 +1,47 @@
+# EduBridge Myanmar user manual
+
+This guide is for students using the EduBridge web app. You can browse the course catalog and open public previews before creating an account.
+
+## Create an account and sign in
+
+1. Select **Create an account** (`/register`). Enter your display name, email address, and password.
+2. Open the verification email. Select **Enter verification code** and submit the code with the password you used to register.
+3. Select **Sign in** (`/login`) and enter your email and password. Your student dashboard is at `/student`.
+
+If the verification code is missing or expired, check your spam folder and use **Request another code**. If you forget your password, choose **Forgot password?** on the sign-in page, request a reset code, and use it to set a new password. Sign in again with the new password.
+
+## Find and enroll in a course
+
+1. Open **Courses** (`/courses`). Search or filter by category, topic, and difficulty. Use the sort control to browse by recency or popularity.
+2. Open a course to read its description, learning objectives, and curriculum. Choose **Preview** on a lesson when the option is available.
+3. Sign in as a student, then choose **Enroll for free** on the course page.
+4. In the student dashboard, go to **My courses** and choose **Open course**. The course overview shows the curriculum, quizzes, and assignments.
+
+To report a published course, open its public detail page while signed in, choose **Report course**, and enter a reason.
+
+## Study and track your progress
+
+- Choose **Start first lesson** or **Resume lesson** from the course overview, or select a lesson from the curriculum.
+- Read the lesson, play its video, or open its document and resources. The app saves video position as you study.
+- Select **Mark lesson complete** when you finish. Course completion is based on the number of lessons you have marked complete.
+- Use **Overview** to resume recent lessons and see upcoming assignments and recent quiz scores. **Learning progress** groups progress by topic. **Recommended courses** suggests courses you can browse next.
+
+## Take quizzes and submit assignments
+
+1. Open a quiz from the course overview or its linked lesson. Choose **Start quiz** or **Resume attempt**.
+2. Answer the questions before the timer expires, then choose **Submit quiz** and **Confirm submission**. Unsubmitted answers are saved in the browser when local storage is available. Use the same browser to resume a draft.
+3. Review the submitted result and any explanations. Written answers may be pending until the instructor grades them.
+4. Open an assignment from the course overview. Read the instructions and deadline, then submit a written response or one PDF, according to the formats the instructor accepts. PDFs are limited to 15 MiB.
+5. If the instructor enables resubmission, you can replace your work before the deadline while it is still ungraded. Open the assignment again to see its grade and feedback.
+
+Open **Notifications** in the student dashboard for quiz and assignment grade updates. Select **Mark as read** after reviewing an update.
+
+## Claim a certificate
+
+Complete every lesson and pass each quiz that the course requires for certification. Return to the course overview and select **Claim certificate**. Open **Certificates** in the student dashboard to view certificates you have claimed.
+
+## Manage your profile and resolve access issues
+
+- Open **Student profile** to update your display name, then select **Save changes**. Use the account menu to sign out.
+- If an enrolled course becomes unavailable, contact the instructor or platform administrator. Unpublishing or hiding a course pauses lesson access while retaining your enrollment and progress.
+- If a resource fails to open after you left the page idle, return to the lesson and open the file again to request a fresh link.

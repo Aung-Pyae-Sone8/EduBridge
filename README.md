@@ -2,6 +2,12 @@
 
 EduBridge Myanmar is a final-year project for course delivery, personalized discovery and offline student learning. This repository contains the development foundation. The apps currently expose starter screens and service health checks.
 
+## Web app manuals
+
+- [User manual for students](docs/user-manual.md)
+- [Administrator manual](docs/admin-manual.md)
+- [Instructor manual](docs/instructor-manual.md)
+
 ## Repository layout
 
 | Path                          | Responsibility                                        |
