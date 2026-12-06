@@ -1,3 +1,4 @@
+import { isLessonMediaType, lessonMedia } from '@edubridge/shared-types';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { backendFetch, readViewer } from '@/lib/backend';
@@ -133,17 +134,11 @@ async function pdfBody(request: NextRequest) {
 function mediaBody(request: NextRequest) {
   const type = request.headers.get('content-type');
   const length = request.headers.get('content-length');
-  const limits = new Map([
-    ['video/mp4', 100 * 1024 * 1024],
-    ['application/pdf', 15 * 1024 * 1024],
-    ['text/vtt', 256 * 1024],
-  ]);
-  const limit = type && limits.get(type);
-  if (!limit || !type)
-    throw new BodyError(415, 'Choose an MP4, PDF, or WebVTT file.');
+  if (!type || !isLessonMediaType(type))
+    throw new BodyError(415, 'Choose an MP4, WebM, MOV, PDF, or WebVTT file.');
   if (!length || !/^[1-9][0-9]*$/.test(length) || !request.body)
     throw new BodyError(400, 'Upload a nonempty file with a known length.');
-  if (Number(length) > limit)
+  if (Number(length) > lessonMedia[type].max)
     throw new BodyError(413, 'The media exceeds its size limit.');
   return { type, length, stream: request.body };
 }

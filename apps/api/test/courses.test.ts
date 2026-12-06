@@ -303,8 +303,8 @@ test(
 
     const pdf = Buffer.from('%PDF-1.7\nfixture\n%%EOF\n');
     const previewPdf = Buffer.from('%PDF-1.7\npublic preview\n%%EOF\n');
-    const mp4 = Buffer.from(
-      '00000018667479706d7034320000000069736f6d6d703432',
+    const quicktime = Buffer.from(
+      '0000001466747970717420200000020071742020',
       'hex',
     );
     const upload = (type: string, body: Buffer, access = owner.access) =>
@@ -330,7 +330,8 @@ test(
       1,
     );
     const pdfAsset = await ok(await upload('application/pdf', pdf), 201);
-    const videoAsset = await ok(await upload('video/mp4', mp4), 201);
+    const videoAsset = await ok(await upload('video/mp4', quicktime), 201);
+    assert.equal(videoAsset.contentType, 'video/quicktime');
     const publicAsset = await ok(
       await upload('application/pdf', previewPdf),
       201,

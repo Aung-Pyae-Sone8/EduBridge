@@ -44,12 +44,12 @@ export class UploadsService {
     request: Request,
     assignment?: AssignmentUpload,
   ) {
-    const { contentType, size } = uploadHeaders(
+    const { contentType: declaredType, size } = uploadHeaders(
       request.get('content-type'),
       request.get('content-length'),
       request.get('content-encoding'),
     );
-    if (assignment && contentType !== 'application/pdf') {
+    if (assignment && declaredType !== 'application/pdf') {
       throw new UnsupportedMediaTypeException(
         'Assignment uploads require a PDF',
       );
@@ -60,7 +60,12 @@ export class UploadsService {
     const directory = await mkdtemp(join(tmpdir(), 'edubridge-upload-'));
     const path = join(directory, 'blob');
     try {
-      const sha256 = await this.receive(request, path, contentType, size);
+      const { contentType, sha256 } = await this.receive(
+        request,
+        path,
+        declaredType,
+        size,
+      );
       const objectKey = `course-assets/${randomUUID()}`;
       const asset = await this.prisma.transaction(async (tx) => {
         await (assignment
@@ -137,7 +142,7 @@ export class UploadsService {
           'Upload length does not match Content-Length',
         );
       const head = Buffer.alloc(
-        type === 'text/vtt' ? received : Math.min(64, received),
+        type === 'text/vtt' ? received : Math.min(4096, received),
       );
       const tail = Buffer.alloc(
         type === 'application/pdf' ? Math.min(2048, received) : 0,
@@ -154,8 +159,8 @@ export class UploadsService {
           'Upload length does not match Content-Length',
         );
       }
-      validateSignature(type, head, tail, received);
-      return digest.digest('hex');
+      const contentType = validateSignature(type, head, tail, received);
+      return { contentType, sha256: digest.digest('hex') };
     } finally {
       await file.close();
     }

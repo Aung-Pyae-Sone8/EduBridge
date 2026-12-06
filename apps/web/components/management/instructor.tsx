@@ -1,5 +1,10 @@
 'use client';
 
+import {
+  lessonMedia,
+  lessonMediaTypes,
+  lessonVideoMaxBytes,
+} from '@edubridge/shared-types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -18,6 +23,7 @@ import {
   useManagementChange,
   useCategoryOptions,
   useManagementQuery,
+  resourceContentType,
   type CourseAction,
   type EnrollmentRow,
   type LearningMetrics,
@@ -713,8 +719,28 @@ const lessonInput = z.object({
 });
 const resourceInput = z.object({
   label: title,
-  file: z.file().min(1).mime(['video/mp4', 'application/pdf', 'text/vtt']),
+  file: z
+    .file()
+    .min(1)
+    .superRefine((file, context) => {
+      const type = resourceContentType(file);
+      if (!type) {
+        context.addIssue({
+          code: 'custom',
+          message: 'Choose an MP4, WebM, MOV, PDF, or WebVTT file.',
+        });
+      } else if (file.size > lessonMedia[type].max) {
+        context.addIssue({
+          code: 'custom',
+          message: 'The file exceeds its size limit.',
+        });
+      }
+    }),
 });
+const resourceAccept = [
+  ...lessonMediaTypes,
+  ...lessonMediaTypes.map((type) => lessonMedia[type].extension),
+].join(',');
 
 function LessonDisclosure({
   title,
@@ -891,14 +917,19 @@ function LessonEditor({
                     required
                   />
                 </Field>
-                <Field label="MP4, PDF, or WebVTT file">
+                <Field label="Resource file">
                   <input
                     className={inputClass}
                     name="file"
                     type="file"
-                    accept="video/mp4,application/pdf,text/vtt,.vtt"
+                    accept={resourceAccept}
                     required
                   />
+                  <span className="text-xs text-muted-foreground">
+                    MP4, WebM, or MOV up to {lessonVideoMaxBytes / 1024 ** 2}{' '}
+                    MiB. MP4 and WebM have broader browser playback support. PDF
+                    and WebVTT are also accepted.
+                  </span>
                 </Field>
               </ValidatedForm>
             )}

@@ -164,7 +164,7 @@ A course requires administrator approval before its first publication. The curri
 
 Set `S3_BUCKET` and `S3_REGION`. Set `S3_ENDPOINT` for a custom provider and supply its credentials if it does not use the AWS credential chain. Use a private bucket with GET, PUT, and DELETE permissions scoped to `course-assets/`. The endpoint must be reachable by download clients. Configure the bucket's CORS policy for browser delivery if the application uses a different origin.
 
-Instructors upload raw bytes to `POST /uploads?fileName=example.pdf` with the matching Content-Type and a known Content-Length. Limits are 100 MiB for MP4, 15 MiB for PDF, and 256 KiB for WebVTT. The API stages each file locally, validates its type and size, and stores a SHA-256 checksum with the media metadata. Attach the returned asset ID to a lesson. Authorized download requests return a signed URL valid for 60 seconds. A grant issued before a visibility change remains valid until it expires.
+Instructors upload raw bytes to `POST /uploads?fileName=example.pdf` with a supported Content-Type and a known Content-Length. Limits are 300 MiB for MP4, WebM, or MOV, 15 MiB for PDF, and 256 KiB for WebVTT. For video uploads, the API detects the format from the file header and stores the original bytes with the detected type. Playback depends on the browser and codecs. The API stages each file locally, validates its type and size, and stores a SHA-256 checksum with the media metadata. Attach the returned asset ID to a lesson. Authorized download requests return a signed URL valid for 60 seconds. A grant issued before a visibility change remains valid until it expires.
 
 ### Progress and assessment APIs
 

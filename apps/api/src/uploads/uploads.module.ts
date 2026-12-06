@@ -17,6 +17,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { IsString, Length, Matches } from 'class-validator';
+import { lessonMediaTypes } from '@edubridge/shared-types';
 import type { Request } from 'express';
 import {
   CurrentActor,
@@ -52,7 +53,7 @@ class UploadsController {
 
   @Post()
   @Header('Cache-Control', 'no-store')
-  @ApiConsumes('video/mp4', 'application/pdf', 'text/vtt')
+  @ApiConsumes(...lessonMediaTypes)
   @ApiBody({ schema: { type: 'string', format: 'binary' } })
   @ApiOperation({
     summary: 'Upload a private asset as a raw binary body with Content-Length',

@@ -81,6 +81,46 @@ test('media limits and byte signatures reject mislabeled or oversized files', ()
     () => validateSignature('video/mp4', mp4, Buffer.alloc(0), 16),
     UnsupportedMediaTypeException,
   );
+  const compatibleMp4 = Buffer.from(mp4);
+  compatibleMp4.write('iso8', 8);
+  validateSignature('video/mp4', compatibleMp4, Buffer.alloc(0), mp4.length);
+
+  const mov = Buffer.from('0000001466747970717420200000000071742020', 'hex');
+  const webm = Buffer.from('1a45dfa38b428681014282847765626d', 'hex');
+  const mkv = Buffer.from('1a45dfa38b4282886d6174726f736b61', 'hex');
+  validateSignature('video/quicktime', mov, Buffer.alloc(0), mov.length);
+  validateSignature('video/webm', webm, Buffer.alloc(0), webm.length);
+  assert.equal(
+    validateSignature('video/mp4', mov, Buffer.alloc(0), mov.length),
+    'video/quicktime',
+  );
+  assert.equal(
+    validateSignature('video/mp4', webm, Buffer.alloc(0), webm.length),
+    'video/webm',
+  );
+  assert.throws(
+    () => validateSignature('application/pdf', mov, mov, mov.length),
+    UnsupportedMediaTypeException,
+  );
+  assert.throws(
+    () => validateSignature('video/mp4', pdf, pdf, pdf.length),
+    UnsupportedMediaTypeException,
+  );
+  assert.throws(
+    () => validateSignature('video/webm', mkv, Buffer.alloc(0), mkv.length),
+    UnsupportedMediaTypeException,
+  );
+  const maxVideoBytes = 300 * 1024 * 1024;
+  for (const type of ['video/mp4', 'video/webm', 'video/quicktime']) {
+    assert.equal(
+      uploadHeaders(type, String(maxVideoBytes)).size,
+      maxVideoBytes,
+    );
+    assert.throws(
+      () => uploadHeaders(type, String(maxVideoBytes + 1)),
+      PayloadTooLargeException,
+    );
+  }
 });
 
 test('course DTOs validate pagination and preserve omitted patch fields', async () => {

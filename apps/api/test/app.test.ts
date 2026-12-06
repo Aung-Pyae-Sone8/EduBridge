@@ -88,9 +88,10 @@ test('versioned API uses response envelopes and publishes OpenAPI', async (conte
   assert.ok(document.paths['/api/v1/health/ready'].get);
   assert.ok(document.paths['/api/v1/auth/login'].post);
   assert.ok(document.paths['/api/v1/courses'].get);
-  assert.ok(
-    document.paths['/api/v1/uploads'].post.requestBody.content['video/mp4'],
-  );
+  const uploadContent =
+    document.paths['/api/v1/uploads'].post.requestBody.content;
+  for (const type of ['video/mp4', 'video/webm', 'video/quicktime'])
+    assert.ok(uploadContent[type]);
   assert.deepEqual(
     document.paths['/api/v1/admin/courses/{courseId}/approve'].post.security,
     [{ bearer: [] }],

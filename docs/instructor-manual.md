@@ -15,8 +15,8 @@ If the email is missing, check your spam folder and confirm the invited address 
 ## Build the curriculum
 
 1. Open **Sections and lessons** and use **Add section** to organize the course.
-2. Select **Add lesson** in a section and give the lesson a title and format. Enter lesson text for **Reading**, attach an MP4 for **Video**, or attach a PDF for **Document**.
-3. For a video lesson, enter its duration in seconds and attach a WebVTT file if you have captions. In **Resources**, enter a label and upload the file. The upload limits are 100 MiB for MP4, 15 MiB for PDF, and 256 KiB for WebVTT.
+2. Select **Add lesson** in a section and give the lesson a title and format. Enter lesson text for **Reading**, attach an MP4, WebM, or MOV for **Video**, or attach a PDF for **Document**.
+3. For a video lesson, enter its duration in seconds and attach a WebVTT file if you have captions. In **Resources**, enter a label and upload the file. The upload limits are 300 MiB per video, 15 MiB for PDF, and 256 KiB for WebVTT. MP4 and WebM have broader browser playback support than MOV.
 4. Enable **Allow public preview** on lessons that visitors may open from the published course page.
 5. Use the up and down controls to arrange sections and lessons in teaching order.
 

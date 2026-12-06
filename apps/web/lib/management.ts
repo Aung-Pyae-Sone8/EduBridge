@@ -1,5 +1,10 @@
 'use client';
 
+import {
+  isLessonMediaType,
+  lessonMedia,
+  lessonMediaTypes,
+} from '@edubridge/shared-types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AxiosRequestConfig } from 'axios';
 import { api } from './api';
@@ -129,6 +134,14 @@ export function useManagementChange<T>(
   });
 }
 
+export function resourceContentType(file: File) {
+  if (isLessonMediaType(file.type)) return file.type;
+  const name = file.name.toLowerCase();
+  return lessonMediaTypes.find((type) =>
+    name.endsWith(lessonMedia[type].extension),
+  );
+}
+
 export async function attachResource(
   courseId: string,
   lessonId: string,
@@ -143,7 +156,7 @@ export async function attachResource(
         method: 'POST',
         data: file,
         params: { fileName: file.name },
-        headers: { 'Content-Type': file.type },
+        headers: { 'Content-Type': resourceContentType(file) },
         timeout: 305_000,
       })
     ).id;
