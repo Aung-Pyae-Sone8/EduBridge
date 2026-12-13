@@ -2,6 +2,28 @@
 
 EduBridge Myanmar is a final-year project for course delivery, personalized discovery and offline student learning. This repository contains the development foundation. The apps currently expose starter screens and service health checks.
 
+## Run on a client machine with Docker
+
+Install and start Docker Desktop, or Docker Engine with Compose v2.20 or newer. Unzip or copy this project to the client machine. Place the private mail configuration file named `.env` beside `compose.yaml` on each client machine. Obtain it from the deployment owner over a secure channel. Then run from that folder:
+
+```sh
+docker compose up --build --wait
+```
+
+The first launch needs internet access to download images and dependencies. Docker builds the web app, API and recommendation service, creates the database and private media bucket, generates credentials, and applies database migrations. Docker provides all application runtimes.
+
+Open [EduBridge](http://localhost:3000) in the browser on that machine. Register a student account and check the email address you registered for its verification code. Verification, password reset and instructor invitation messages use the configured SMTP account. The [API documentation](http://localhost:3001/api/v1/docs) and [recommendation service health check](http://localhost:8000/health) are also available locally. Keep ports 3000, 3001, 8000 and 9000 free. The Android app runs separately on a device or emulator.
+
+For the deployment owner, the private `.env` contains only `AUTH_SMTP_URL` and `AUTH_MAIL_FROM`. For Gmail, use `smtps://YOUR_EMAIL_URL_ENCODED:YOUR_APP_PASSWORD@smtp.gmail.com:465` and `EduBridge <your-address@gmail.com>`. Percent-encode reserved characters in the credentials. The app password is accessible to administrators of each machine that runs the API. After changing it, run `docker compose up -d --wait` to apply it.
+
+To create the first administrator, run the following and enter the requested email, name and password:
+
+```sh
+docker compose exec api sh /admin.sh
+```
+
+Stop with `docker compose down` and start again with `docker compose up --wait`. Docker volumes preserve accounts, courses, uploads and generated credentials between runs. Adding `-v` to the down command deletes those volumes. To diagnose a startup failure, run `docker compose ps -a` and `docker compose logs`.
+
 ## Web app manuals
 
 - [User manual for students](docs/user-manual.md)
@@ -21,7 +43,7 @@ EduBridge Myanmar is a final-year project for course delivery, personalized disc
 | `infrastructure/docker`       | Local PostgreSQL and Redis configuration              |
 | `docs`                        | Requirements, architecture, ERD and roadmap           |
 
-## Prerequisites
+## Prerequisites for development outside Docker
 
 - Node.js 22.13 or later in the 22.x line and pnpm 10.33.0. The tested Node release is in `.node-version`. Use `corepack enable` if pnpm is unavailable.
 - Python 3.12–3.14, with virtual environments and pip.
