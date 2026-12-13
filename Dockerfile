@@ -1,5 +1,4 @@
-FROM node:22.22.3-bookworm-slim AS base
-RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+FROM node:22.22.3-bookworm AS base
 WORKDIR /app
 
 FROM base AS setup
