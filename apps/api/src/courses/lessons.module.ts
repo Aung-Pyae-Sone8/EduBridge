@@ -11,6 +11,7 @@ import {
   Patch,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -160,7 +161,9 @@ class CurriculumController {
   }
 
   @Post('lessons/:lessonId/resources')
-  @ApiOperation({ summary: 'Attach a ready asset uploaded by the instructor' })
+  @ApiOperation({
+    summary: 'Attach one file to a lesson with no existing attachment',
+  })
   attach(
     @CurrentActor() actor: Actor,
     @Param('courseId', uuid) course: string,
@@ -204,12 +207,14 @@ class CurriculumController {
     @Param('courseId', uuid) course: string,
     @Param('lessonId', uuid) lesson: string,
     @Param('resourceId', uuid) resource: string,
+    @Query('disposition') disposition?: string,
   ) {
     return this.delivery.resource(
       { kind: 'owner', actor },
       course,
       lesson,
       resource,
+      disposition === 'attachment',
     );
   }
 }
@@ -243,12 +248,14 @@ class LessonDeliveryController {
     @Param('courseId', uuid) course: string,
     @Param('lessonId', uuid) lesson: string,
     @Param('resourceId', uuid) resource: string,
+    @Query('disposition') disposition?: string,
   ) {
     return this.delivery.resource(
       { kind: 'preview' },
       course,
       lesson,
       resource,
+      disposition === 'attachment',
     );
   }
 
@@ -278,12 +285,14 @@ class LessonDeliveryController {
     @Param('courseId', uuid) course: string,
     @Param('lessonId', uuid) lesson: string,
     @Param('resourceId', uuid) resource: string,
+    @Query('disposition') disposition?: string,
   ) {
     return this.delivery.resource(
       { kind: 'student', actor },
       course,
       lesson,
       resource,
+      disposition === 'attachment',
     );
   }
 }
@@ -322,12 +331,14 @@ class ReviewMediaController {
     @Param('courseId', uuid) course: string,
     @Param('lessonId', uuid) lesson: string,
     @Param('resourceId', uuid) resource: string,
+    @Query('disposition') disposition?: string,
   ) {
     return this.delivery.resource(
       { kind: 'reviewer', actor },
       course,
       lesson,
       resource,
+      disposition === 'attachment',
     );
   }
 }

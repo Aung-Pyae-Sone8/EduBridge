@@ -6,6 +6,7 @@ const uuid =
   '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
 
 export type BackendRoute =
+  | 'thumbnail'
   | 'public'
   | 'private'
   | 'login'
@@ -18,6 +19,7 @@ export function backendRoute(
   path: string,
 ): BackendRoute | undefined {
   if (method === 'GET') {
+    if (new RegExp(`^courses/thumbnails/${uuid}$`, 'i').test(path)) return 'thumbnail';
     if (
       ['courses', 'categories', 'topics'].includes(path) ||
       new RegExp(
@@ -31,10 +33,8 @@ export function backendRoute(
         'me',
         'me/enrollments',
         'me/learning-dashboard',
-        'me/recommendations',
         'me/notifications',
         'me/certificates',
-        'me/analytics/topics',
         'instructor/courses',
         'admin/courses',
         'admin/users',

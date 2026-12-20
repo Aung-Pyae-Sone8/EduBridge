@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  lessonFormats,
   lessonMedia,
   lessonMediaTypes,
   lessonVideoMaxBytes,
@@ -13,7 +14,7 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { PrivateFile } from '@/components/student/course-data';
-import { errorMessage } from '@/lib/api';
+import { errorMessage, statusOf } from '@/lib/api';
 import { courseLevels } from '@/lib/contracts';
 import { dateLabel } from '@/lib/student';
 import {
@@ -32,6 +33,7 @@ import {
   type Page,
 } from '@/lib/management';
 import { titleCase } from '@/lib/utils';
+import { CourseImage } from './course-image';
 import { Assessments } from './assessments';
 import {
   Block,
@@ -57,7 +59,8 @@ const courseInput = z.object({
   level: z.enum(courseLevels),
   categoryId: z.uuidv4(),
   objectives: z.array(z.string().min(1).max(300)).max(20),
-  thumbnailUrl: z.union([z.null(), z.url({ protocol: /^https$/ }).max(2048)]),
+  thumbnailImage: z.string().max(320000).optional(),
+  thumbnailUrl: z.null().optional(),
 });
 
 export function CourseForm({
@@ -90,7 +93,7 @@ export function CourseForm({
                   .split('\n')
                   .map((value) => value.trim())
                   .filter(Boolean),
-                thumbnailUrl: String(form.get('thumbnailUrl')).trim() || null,
+                thumbnailUrl: form.has('removeImage') ? null : undefined,
               })}
               save={(data) =>
                 save.mutate({
@@ -168,7 +171,7 @@ export function CourseForm({
                   </select>
                 </Field>
               </div>
-              <Field label="Learning objectives, one per line">
+              <Field label="Learning objectives">
                 <textarea
                   name="objectives"
                   rows={4}
@@ -176,16 +179,10 @@ export function CourseForm({
                   defaultValue={course?.objectives.join('\n')}
                 />
               </Field>
-              <Field label="Thumbnail image URL">
-                <input
-                  name="thumbnailUrl"
-                  type="url"
-                  className={inputClass}
-                  defaultValue={course?.thumbnailUrl ?? ''}
-                  placeholder="https://…"
-                  maxLength={2048}
-                />
-              </Field>
+              <CourseImage
+                key={course?.thumbnailUrl}
+                current={course?.thumbnailUrl}
+              />
             </ValidatedForm>
           ) : (
             <EmptyState
@@ -398,7 +395,7 @@ function Enrollments({
                   <thead>
                     <tr className="border-b">
                       <th className="py-2" scope="col">
-                        Student
+                        Name
                       </th>
                       <th scope="col">Enrolled</th>
                       <th scope="col">Lessons completed</th>
@@ -591,7 +588,7 @@ function Curriculum({
                 />
                 <Confirm
                   label="Delete section"
-                  description="Remove this empty section. Remove its lessons first."
+                  description={`Delete “${section.title}” and all its lessons and resource links. Remove any linked quizzes first.`}
                   destructive
                   submit={() => change.mutateAsync({ path, method: 'DELETE' })}
                 />
@@ -655,7 +652,7 @@ function Curriculum({
                       />
                       <Confirm
                         label="Delete lesson"
-                        description="Remove this lesson from the draft course."
+                        description="Delete this lesson and its resource links. Remove any linked quizzes first."
                         destructive
                         submit={() =>
                           change.mutateAsync({
@@ -674,16 +671,28 @@ function Curriculum({
                 <summary className="cursor-pointer text-sm font-semibold">
                   Add lesson
                 </summary>
-                <TitleForm
-                  label="Add lesson"
-                  save={(title) =>
-                    change.mutateAsync({
+                <ValidatedForm
+                  schema={newLessonInput}
+                  save={(data) =>
+                    change.mutate({
                       path: `${path}/lessons`,
                       method: 'POST',
-                      data: { title },
+                      data,
                     })
                   }
-                />
+                  action="Add lesson"
+                  busy={change.isPending}
+                >
+                  <Field label="Title">
+                    <input
+                      className={inputClass}
+                      name="title"
+                      maxLength={180}
+                      required
+                    />
+                  </Field>
+                  <LessonFormatFields />
+                </ValidatedForm>
               </details>
             )}
           </Block>
@@ -710,13 +719,54 @@ function Curriculum({
   );
 }
 
-const lessonInput = z.object({
-  title,
+const newLessonInput = titleInput.extend({ format: z.enum(lessonFormats) });
+const lessonInput = newLessonInput.extend({
   body: z.string().max(16000),
-  format: z.enum(['TEXT', 'VIDEO', 'DOCUMENT']),
   previewable: z.boolean(),
   durationSeconds: z.coerce.number().int().min(1).max(86400).optional(),
 });
+function LessonFormatFields({ lesson }: { lesson?: LessonContent }) {
+  const [format, setFormat] = useState<string>(
+    lesson?.format === 'TEXT' ? '' : (lesson?.format ?? 'VIDEO'),
+  );
+  return (
+    <>
+      <Field label="Format">
+        <select
+          className={inputClass}
+          name="format"
+          required
+          value={format}
+          onChange={(event) => setFormat(event.target.value)}
+        >
+          {!format && (
+            <option value="" disabled>
+              Choose a format
+            </option>
+          )}
+          {lessonFormats.map((value) => (
+            <option key={value} value={value}>
+              {titleCase(value)}
+            </option>
+          ))}
+        </select>
+      </Field>
+      {lesson && format === 'VIDEO' && (
+        <Field label="Video duration in seconds">
+          <input
+            type="number"
+            min="1"
+            max="86400"
+            className={inputClass}
+            name="durationSeconds"
+            defaultValue={lesson.durationSeconds ?? ''}
+          />
+        </Field>
+      )}
+    </>
+  );
+}
+
 const resourceInput = z.object({
   label: title,
   file: z
@@ -778,10 +828,9 @@ function LessonEditor({
 }) {
   const endpoint = `${authorCourse(courseId)}/lessons/${lessonId}`;
   const query = useManagementQuery<LessonContent>(viewerId, endpoint);
-  const change = useManagementChange(viewerId, [
-    authorCourse(courseId),
-    endpoint,
-  ]);
+  const affected = [authorCourse(courseId), endpoint];
+  const change = useManagementChange(viewerId, affected);
+  const remove = useManagementChange<void>(viewerId, affected);
   const cache = useQueryClient();
   const [cached, setCached] = useState<{ file: File; id: string }>();
   const upload = useMutation({
@@ -796,9 +845,10 @@ function LessonEditor({
       setCached({ file, id: result.assetId });
       await result.attach();
     },
-    onSuccess: () => {
+    onSettled: (_, error) => {
+      if (error && statusOf(error) !== 409) return;
       setCached(undefined);
-      void cache.invalidateQueries({
+      return cache.invalidateQueries({
         queryKey: ['management', viewerId, endpoint],
       });
     },
@@ -816,7 +866,7 @@ function LessonEditor({
                   previewable: form.has('previewable'),
                   durationSeconds:
                     form.get('format') === 'VIDEO'
-                      ? form.get('durationSeconds')
+                      ? form.get('durationSeconds') || undefined
                       : undefined,
                 })}
                 save={(data) =>
@@ -835,27 +885,8 @@ function LessonEditor({
                     required
                   />
                 </Field>
-                <Field label="Format">
-                  <select
-                    className={inputClass}
-                    name="format"
-                    defaultValue={lesson.format}
-                  >
-                    <option value="TEXT">Reading</option>
-                    <option value="VIDEO">Video</option>
-                    <option value="DOCUMENT">Document</option>
-                  </select>
-                </Field>
-                <Field label="Video duration in seconds">
-                  <input
-                    type="number"
-                    min="1"
-                    className={inputClass}
-                    name="durationSeconds"
-                    defaultValue={lesson.durationSeconds ?? ''}
-                  />
-                </Field>
-                <Field label="Lesson text">
+                <LessonFormatFields lesson={lesson} />
+                <Field label="Lesson notes (optional)">
                   <textarea
                     className={inputClass}
                     name="body"
@@ -881,6 +912,7 @@ function LessonEditor({
               >
                 <div className="min-w-0 flex-1">
                   <PrivateFile
+                    video={resource.kind === 'VIDEO'}
                     endpoint={`${endpoint}/resources/${resource.id}/download`}
                     label={resource.label}
                   />
@@ -888,10 +920,10 @@ function LessonEditor({
                 {editable && (
                   <Confirm
                     label="Remove resource"
-                    description="Remove this attachment from the lesson."
+                    description={`Remove “${resource.label}” from this lesson?`}
                     destructive
                     submit={() =>
-                      change.mutateAsync({
+                      remove.mutateAsync({
                         path: `${endpoint}/resources/${resource.id}`,
                         method: 'DELETE',
                       })
@@ -900,14 +932,23 @@ function LessonEditor({
                 )}
               </div>
             ))}
-            {editable && (
+            {editable && lesson.resources.length > 0 && (
+              <p className="text-sm text-muted-foreground">
+                Each lesson can have one file. Remove the current file to upload
+                a replacement.
+              </p>
+            )}
+            {editable && lesson.resources.length === 0 && (
               <ValidatedForm
                 schema={resourceInput}
-                save={(input) => upload.mutate(input)}
+                save={(input) => {
+                  remove.reset();
+                  upload.mutate(input);
+                }}
                 action="Upload and attach"
                 error={upload.error}
                 busy={upload.isPending}
-                success={upload.isSuccess ? 'Resource attached.' : undefined}
+                success={remove.isSuccess ? 'Resource removed.' : undefined}
               >
                 <Field label="Resource label">
                   <input
@@ -926,9 +967,10 @@ function LessonEditor({
                     required
                   />
                   <span className="text-xs text-muted-foreground">
-                    MP4, WebM, or MOV up to {lessonVideoMaxBytes / 1024 ** 2}{' '}
-                    MiB. MP4 and WebM have broader browser playback support. PDF
-                    and WebVTT are also accepted.
+                    One file per lesson. MP4, WebM, or MOV up to{' '}
+                    {lessonVideoMaxBytes / 1024 ** 2} MiB. MP4 and WebM have
+                    broader browser playback support. PDF and WebVTT are also
+                    accepted.
                   </span>
                 </Field>
               </ValidatedForm>

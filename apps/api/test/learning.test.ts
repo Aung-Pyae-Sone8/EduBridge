@@ -161,13 +161,17 @@ test(
       }),
       201,
     );
-    const text = await ok(
-      await call('POST', lessonRoute, instructor.access, {
+    // Previously authored text lessons must remain accessible to enrolled students.
+    const text = await prisma.lesson.create({
+      data: {
+        courseId: course.id,
+        sectionId: section.id,
         title: 'Text',
+        format: 'TEXT',
         body: 'Read me',
-      }),
-      201,
-    );
+        position: 2,
+      },
+    });
     const fixtureTime = new Date();
     const media = await prisma.mediaAsset.create({
       data: {
@@ -249,6 +253,29 @@ test(
       ).status,
       404,
     );
+    const dueAt = new Date(Date.now() + 86_400_000).toISOString();
+    for (const [kind, input] of [
+      ['quizzes', quizInput],
+      [
+        'assignments',
+        {
+          title: 'Temporary assignment',
+          dueAt,
+          prompt: 'Write a summary',
+          allowText: true,
+        },
+      ],
+    ] as const) {
+      const endpoint = `${authored}/${kind}`;
+      const draft = await ok(
+        await call('POST', endpoint, instructor.access, input),
+        201,
+      );
+      const remove = () =>
+        call('DELETE', `${endpoint}/${draft.id}`, instructor.access);
+      assert.equal((await remove()).status, 204);
+      assert.equal((await remove()).status, 404);
+    }
     const quiz = await ok(
       await call('POST', `${authored}/quizzes`, instructor.access, quizInput),
       201,
@@ -263,7 +290,6 @@ test(
       ).status,
       409,
     );
-    const dueAt = new Date(Date.now() + 86_400_000).toISOString();
     const assignment = await ok(
       await call('POST', `${authored}/assignments`, instructor.access, {
         title: 'Project',

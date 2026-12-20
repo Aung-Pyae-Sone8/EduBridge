@@ -183,7 +183,15 @@ model Topic {
   preferences StudentTopicPreference[]
 }
 
+model CourseThumbnail {
+  id       String @id @default(uuid()) @db.Uuid
+  courseId String @unique @db.Uuid
+  image    Bytes
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+}
+
 model Course {
+  thumbnail        CourseThumbnail?
   id               String                   @id @default(uuid()) @db.Uuid
   instructorId     String                   @db.Uuid
   categoryId       String                   @db.Uuid

@@ -25,7 +25,12 @@ import {
 import { useViewer } from '@/lib/viewer';
 import { AssignmentWork } from './assignment';
 import { QuizWork } from './quiz';
-import { PrivateFile, QueryContent, useCourseQuery } from './course-data';
+import {
+  PrivateFile,
+  QueryContent,
+  useCourseQuery,
+  VideoDownload,
+} from './course-data';
 import { Panel } from './sections';
 
 type Grant = { url: string; expiresIn: number };
@@ -77,6 +82,7 @@ function VideoLesson({
           key={grant.data.source.url}
           ref={video}
           controls
+          controlsList="nodownload"
           playsInline
           preload="metadata"
           aria-label={resource.label}
@@ -125,6 +131,9 @@ function VideoLesson({
           Refresh video link
         </Button>
       )}
+      <VideoDownload
+        endpoint={`${endpoint}/resources/${resource.id}/download`}
+      />
       {failed && (
         <p role="alert" className="text-sm text-destructive">
           The video couldn’t load. Refresh the video link to continue.
@@ -245,7 +254,6 @@ function LessonStudy({
       void client.invalidateQueries({
         queryKey: ['student-dashboard', viewerId],
       });
-      void client.invalidateQueries({ queryKey: ['topic-progress', viewerId] });
     },
   });
   const lessons = course.sections.flatMap((section) => section.lessons);

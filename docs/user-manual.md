@@ -4,7 +4,7 @@ This guide is for students using the EduBridge web app. You can browse the cours
 
 ## Create an account and sign in
 
-1. Select **Create an account** (`/register`). Enter your display name, email address, and password.
+1. Select **Create an account** (`/register`). Enter your display name, email address, and password. Use 8–128 characters with at least one uppercase letter, one lowercase letter, one number, and one special character such as `!`, `@`, or `#`.
 2. Open the verification email. Select **Enter verification code** and submit the code with the password you used to register.
 3. Select **Sign in** (`/login`) and enter your email and password. Your student dashboard is at `/student`.
 
@@ -12,7 +12,7 @@ If the verification code is missing or expired, check your spam folder and use *
 
 ## Find and enroll in a course
 
-1. Open **Courses** (`/courses`). Search or filter by category, topic, and difficulty. Use the sort control to browse by recency or popularity.
+1. Open **Courses** (`/courses`). Search for a course or filter by category and skill level.
 2. Open a course to read its description, learning objectives, and curriculum. Choose **Preview** on a lesson when the option is available.
 3. Sign in as a student, then choose **Enroll for free** on the course page.
 4. In the student dashboard, go to **My courses** and choose **Open course**. The course overview shows the curriculum, quizzes, and assignments.
@@ -22,9 +22,9 @@ To report a published course, open its public detail page while signed in, choos
 ## Study and track your progress
 
 - Choose **Start first lesson** or **Resume lesson** from the course overview, or select a lesson from the curriculum.
-- Read the lesson, play its video, or open its document and resources. The app saves video position as you study.
+- Read the lesson, play its video, or open its document and resources. The app saves video position as you study. Select **Download video** to save the original file using a fresh download link.
 - Select **Mark lesson complete** when you finish. Course completion is based on the number of lessons you have marked complete.
-- Use **Overview** to resume recent lessons and see upcoming assignments and recent quiz scores. **Learning progress** groups progress by topic. **Recommended courses** suggests courses you can browse next.
+- Use **Overview** to resume recent lessons and see learning activity and recent quiz scores.
 
 ## Take quizzes and submit assignments
 

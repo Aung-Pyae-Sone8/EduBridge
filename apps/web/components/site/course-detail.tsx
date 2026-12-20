@@ -25,6 +25,7 @@ import type {
 import { learningPath, lessonPath } from '@/lib/student';
 import { titleCase } from '@/lib/utils';
 import { useViewer } from '@/lib/viewer';
+import { VideoDownload } from '@/components/student/course-data';
 import { Confirm } from '@/components/management/common';
 import { useManagementChange } from '@/lib/management';
 import { Badge } from '@/components/ui/badge';
@@ -105,10 +106,16 @@ function Resource({
           )
         )}
       </div>
+      {isVideo && (
+        <VideoDownload
+          endpoint={`${endpoint}/resources/${resource.id}/download`}
+        />
+      )}
       {data && isVideo && (
         <video
           className="mt-3 max-h-64 w-full rounded-md bg-black"
           controls
+          controlsList="nodownload"
           ref={video}
           preload="metadata"
           src={data.url}
@@ -162,7 +169,6 @@ function LessonDialog({
           queryKey: ['enrollment', viewer?.id, courseId],
         }),
         cache.invalidateQueries({ queryKey: ['enrollments', viewer?.id] }),
-        cache.invalidateQueries({ queryKey: ['topic-progress', viewer?.id] }),
       ]);
     },
   });
@@ -379,12 +385,7 @@ export function CourseDetails({ id }: { id: string }) {
             >
               {topics.map(({ topic }) => (
                 <li key={topic.id}>
-                  <Link
-                    className="rounded-full"
-                    href={`/courses?topic=${encodeURIComponent(topic.slug)}`}
-                  >
-                    <Badge className="hover:bg-accent">{topic.label}</Badge>
-                  </Link>
+                  <Badge>{topic.label}</Badge>
                 </li>
               ))}
             </ul>

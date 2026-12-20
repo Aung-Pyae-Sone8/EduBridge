@@ -31,15 +31,9 @@ import {
   ValidatedForm,
   inputClass,
 } from './common';
-import { ActivityChart, MetricGrid, Metrics } from './metrics';
+import { MetricGrid, Metrics } from './metrics';
 
-export function PlatformDashboard({
-  viewerId,
-  detail,
-}: {
-  viewerId: string;
-  detail?: boolean;
-}) {
+export function PlatformDashboard({ viewerId }: { viewerId: string }) {
   const overview = useManagementQuery<PlatformOverview>(
     viewerId,
     '/admin/analytics/overview',
@@ -50,9 +44,7 @@ export function PlatformDashboard({
   );
   return (
     <div className="space-y-5">
-      <h1 className="text-3xl font-bold">
-        {detail ? 'Platform analytics' : 'Platform overview'}
-      </h1>
+      <h1 className="text-3xl font-bold">Platform overview</h1>
       <Block title="Platform at a glance">
         <Data query={overview}>
           {(data) => (
@@ -72,18 +64,10 @@ export function PlatformDashboard({
         </Data>
       </Block>
       <Block title="Enrollment and completion">
-        <Data query={learning}>{(data) => <Metrics metrics={data} />}</Data>
-      </Block>
-      <Block title="User activity">
-        <Data query={overview}>
-          {(data) => <ActivityChart points={data.activity} />}
+        <Data query={learning}>
+          {(data) => <Metrics metrics={data} summaryOnly />}
         </Data>
       </Block>
-      {!detail && (
-        <Button variant="outline" asChild>
-          <Link href="/admin/analytics">Open platform analytics</Link>
-        </Button>
-      )}
     </div>
   );
 }
@@ -429,6 +413,7 @@ function AdminLesson({
               )}
               {lesson.resources.map((resource) => (
                 <PrivateFile
+                  video={resource.kind === 'VIDEO'}
                   key={resource.id}
                   label={resource.label}
                   endpoint={`${path}/resources/${resource.id}/download`}

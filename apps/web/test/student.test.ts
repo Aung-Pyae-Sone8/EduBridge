@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { NextRequest } from 'next/server';
+import { dashboardLocation } from '../lib/dashboard-sections';
 import { QuizProgress } from '../components/student/quiz-progress';
 import {
   answerDraft,
@@ -14,6 +15,13 @@ import { POST, GET } from '../app/api/platform/[...path]/route';
 
 const course = '0fce4465-725c-4794-8dc0-425eb095780d';
 const task = '837e0a30-2458-42e9-9ffb-2d2fdac685f4';
+
+test('student navigation keeps My courses and removes topic progress and recommendations', () => {
+  assert.equal(dashboardLocation('STUDENT', ['topics']), null);
+  assert.equal(dashboardLocation('STUDENT', ['recommendations']), null);
+  assert.equal(dashboardLocation('STUDENT', ['learning'])?.screen, 'learning');
+  assert.equal(dashboardLocation('STUDENT', [])?.screen, 'overview');
+});
 
 test('quiz navigation announces the current question and answer status', () => {
   const html = renderToStaticMarkup(

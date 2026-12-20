@@ -75,10 +75,22 @@ export class MediaStorage implements OnApplicationShutdown {
     });
   }
 
-  async download(key: string, type: string) {
+  async download(key: string, type: string, filename?: string) {
     if (!isMediaType(type))
       throw new ServiceUnavailableException('Media format is unavailable');
     const { client, Bucket } = this.assertConfigured();
+    const policy = media[type];
+    let disposition: string = policy.disposition;
+    if (filename && policy.kind === 'VIDEO') {
+      // Keep signed response headers ASCII and use the detected container extension.
+      const stem =
+        filename
+          .replace(/\.[^.]+$/, '')
+          .replace(/[^a-zA-Z0-9_-]+/g, '-')
+          .slice(0, 100)
+          .replace(/^-+|-+$/g, '') || 'lesson';
+      disposition = `attachment; filename="${stem}${policy.extension}"`;
+    }
     try {
       const url = await getSignedUrl(
         client,
@@ -87,7 +99,7 @@ export class MediaStorage implements OnApplicationShutdown {
           Key: key,
           ResponseCacheControl: 'private, no-store',
           ResponseContentType: type,
-          ResponseContentDisposition: media[type].disposition,
+          ResponseContentDisposition: disposition,
         }),
         { expiresIn: DOWNLOAD_SECONDS },
       );

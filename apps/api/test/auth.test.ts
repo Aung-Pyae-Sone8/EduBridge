@@ -12,8 +12,8 @@ import type { AccountChallengeKind } from '../generated/prisma/client.js';
 const databaseUrl = process.env.TEST_AUTH_DATABASE_URL;
 const redisUrl = process.env.TEST_REDIS_URL;
 const webOrigin = 'https://edubridge.example.test';
-const password = 'a long student password';
-const newPassword = 'another long password';
+const password = 'Aa1!test';
+const newPassword = 'Another long password2!';
 type Tokens = { accessToken: string; refreshToken: string };
 
 test(

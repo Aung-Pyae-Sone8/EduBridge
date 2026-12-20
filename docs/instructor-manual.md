@@ -9,14 +9,14 @@ If the email is missing, check your spam folder and confirm the invited address 
 ## Create a draft course
 
 1. Open **Create course**. Enter the title, course URL slug, and description. Choose a category and difficulty.
-2. Add learning objectives, one per line, and supply an HTTPS thumbnail image URL if you have one.
+2. Add learning objectives, one per line, and optionally select a JPEG, PNG, or WebP course image up to 5 MB. Check the preview before saving.
 3. Save the draft. Open it from **My courses** to manage the course details, curriculum, and assessments. If the category list is empty, ask an administrator to create a category.
 
 ## Build the curriculum
 
 1. Open **Sections and lessons** and use **Add section** to organize the course.
-2. Select **Add lesson** in a section and give the lesson a title and format. Enter lesson text for **Reading**, attach an MP4, WebM, or MOV for **Video**, or attach a PDF for **Document**.
-3. For a video lesson, enter its duration in seconds and attach a WebVTT file if you have captions. In **Resources**, enter a label and upload the file. The upload limits are 300 MiB per video, 15 MiB for PDF, and 256 KiB for WebVTT. MP4 and WebM have broader browser playback support than MOV.
+2. Select **Add lesson** in a section and give the lesson a title and format. Choose **Video** for MP4, WebM, or MOV files or **Document** for a PDF. You can add notes to either format.
+3. For a video lesson, enter its duration in seconds. In **Resources**, enter a label and upload one file. To replace it, select **Remove resource** and confirm before uploading the new file. The upload limits are 300 MiB per video, 15 MiB for PDF, and 256 KiB for WebVTT. MP4 and WebM have broader browser playback support than MOV.
 4. Enable **Allow public preview** on lessons that visitors may open from the published course page.
 5. Use the up and down controls to arrange sections and lessons in teaching order.
 

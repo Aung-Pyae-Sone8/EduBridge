@@ -3,12 +3,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
-import { CourseCard } from '@/components/site/course-card';
 import { Button } from '@/components/ui/button';
 import { Pagination } from '@/components/ui/navigation';
 import { CardSkeletons, EmptyState, ErrorState } from '@/components/ui/states';
 import { api, errorMessage } from '@/lib/api';
-import type { Course, Page } from '@/lib/contracts';
+import type { Page } from '@/lib/contracts';
 import {
   dateLabel,
   learningPath,
@@ -55,7 +54,7 @@ export function ActivityOverview({ viewerId }: { viewerId: string }) {
         retry={() => void query.refetch()}
       />
     );
-  const { recent, activity, deadlines, scores, suggested } = query.data;
+  const { recent, activity, scores } = query.data;
   const resume = recent[0];
   return (
     <div className="mb-6 grid gap-4 sm:grid-cols-2">
@@ -83,12 +82,6 @@ export function ActivityOverview({ viewerId }: { viewerId: string }) {
         <p className="mt-2 text-sm">
           {Math.floor(activity.secondsSpent / 60)} minutes of learning
         </p>
-        <Link
-          className="mt-3 inline-block text-sm font-semibold text-primary hover:underline"
-          href="/student/topics"
-        >
-          See topic progress
-        </Link>
       </Panel>
       <Panel title="Recently accessed">
         <Rows>
@@ -103,23 +96,6 @@ export function ActivityOverview({ viewerId }: { viewerId: string }) {
               <p className="text-muted-foreground">
                 {item.enrollment.course.title}
                 {item.lastSeenAt && ` · ${dateLabel(item.lastSeenAt)}`}
-              </p>
-            </li>
-          ))}
-        </Rows>
-      </Panel>
-      <Panel title="Upcoming assignments">
-        <Rows>
-          {deadlines.map((item) => (
-            <li key={item.id} className="py-2 text-sm">
-              <Link
-                className="font-semibold text-primary hover:underline"
-                href={learningPath(item.courseId, `assignment/${item.id}`)}
-              >
-                {item.title}
-              </Link>
-              <p className="text-muted-foreground">
-                {item.course.title} · Due {dateLabel(item.dueAt)}
               </p>
             </li>
           ))}
@@ -145,53 +121,7 @@ export function ActivityOverview({ viewerId }: { viewerId: string }) {
           ))}
         </Rows>
       </Panel>
-      <Panel title="Suggested next lessons">
-        <Rows>
-          {suggested.map((item) => (
-            <li key={item.id} className="py-2 text-sm">
-              <Link
-                className="font-semibold text-primary hover:underline"
-                href={lessonPath(item.courseId, item.id)}
-              >
-                {item.title}
-              </Link>
-              <p className="text-muted-foreground">{item.courseTitle}</p>
-            </li>
-          ))}
-        </Rows>
-      </Panel>
     </div>
-  );
-}
-
-export function Recommendations({ viewerId }: { viewerId: string }) {
-  const query = useQuery({
-    queryKey: ['recommendations', viewerId],
-    queryFn: ({ signal }) => api<Course[]>('/me/recommendations', { signal }),
-  });
-  return (
-    <>
-      <h1 className="mb-6 text-3xl font-bold">Recommended courses</h1>
-      {query.isPending ? (
-        <CardSkeletons />
-      ) : query.isError ? (
-        <ErrorState
-          description={errorMessage(query.error)}
-          retry={() => void query.refetch()}
-        />
-      ) : query.data.length ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {query.data.map((course) => (
-            <CourseCard key={course.id} course={course} />
-          ))}
-        </div>
-      ) : (
-        <EmptyState
-          title="You’re caught up"
-          description="New courses will appear here as they become available."
-        />
-      )}
-    </>
   );
 }
 

@@ -1,13 +1,11 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { test, type TestContext } from 'node:test';
 import { NextRequest } from 'next/server';
-import { ActivityChart } from '../components/management/metrics';
+import { api } from '../lib/api';
 import { backendRoute } from '../lib/backend-policy';
 import { dashboardLocation } from '../lib/dashboard-sections';
 import { resourceContentType } from '../lib/management';
-import { POST } from '../app/api/platform/[...path]/route';
+import { DELETE, GET, POST } from '../app/api/platform/[...path]/route';
 
 const id = '0fce4465-725c-4794-8dc0-425eb095780d';
 test('the management navigation recognizes role-specific course sections', () => {
@@ -24,16 +22,13 @@ test('the management navigation recognizes role-specific course sections', () =>
   assert.equal(dashboardLocation('INSTRUCTOR', ['reports']), null);
 });
 
-test('the platform activity chart offers an accessible table of exact values', () => {
-  const output = renderToStaticMarkup(
-    createElement(ActivityChart, {
-      points: [{ day: '2026-11-11', enrollments: 2, lessonsCompleted: 3 }],
-    }),
+test('removing admin analytics preserves the overview and instructor analytics', () => {
+  assert.equal(dashboardLocation('ADMIN', ['analytics']), null);
+  assert.equal(dashboardLocation('ADMIN', [])?.screen, 'overview');
+  assert.equal(
+    dashboardLocation('INSTRUCTOR', ['courses', id, 'analytics'])?.tab,
+    'analytics',
   );
-  assert.match(output, /Daily activity over the last 14 days/);
-  assert.match(output, /View activity data/);
-  assert.match(output, /<th scope="col">Enrollments<\/th>/);
-  assert.match(output, /2026-11-11<\/td><td>2<\/td><td>3<\/td>/);
 });
 
 test('the adapter permits only explicitly supported management methods', () => {
@@ -48,7 +43,7 @@ test('the adapter permits only explicitly supported management methods', () => {
   assert.equal(backendRoute('POST', `admin/courses/${id}/publish`), undefined);
 });
 
-test('instructor media preserves content length and streams only allowed file types', async (context) => {
+function configurePlatform(context: TestContext) {
   const environment = {
     API_BASE_URL: process.env.API_BASE_URL,
     WEB_ORIGIN: process.env.WEB_ORIGIN,
@@ -61,6 +56,104 @@ test('instructor media preserves content length and streams only allowed file ty
       else process.env[key] = value;
     }
   });
+}
+
+test('bodyless management deletes reach the API and return an empty 204', async (context) => {
+  configurePlatform(context);
+  const course = `instructor/courses/${id}`;
+  const paths = [
+    `admin/categories/${id}`,
+    `${course}/sections/${id}`,
+    `${course}/lessons/${id}`,
+    `${course}/lessons/${id}/resources/${id}`,
+    `${course}/quizzes/${id}`,
+    `${course}/assignments/${id}`,
+  ];
+  const forwarded: [string, RequestInit][] = [];
+  context.mock.method(
+    globalThis,
+    'fetch',
+    async (url: string, init: RequestInit) => {
+      forwarded.push([url, init]);
+      return new Response(null, { status: 204 });
+    },
+  );
+  for (const path of paths) {
+    const url = `https://web.example.test/api/platform/${path}`;
+    const params = { params: Promise.resolve({ path: path.split('/') }) };
+    const options = {
+      method: 'DELETE',
+      headers: {
+        origin: 'https://web.example.test',
+        cookie: 'edubridge_access=fixture',
+      },
+      duplex: 'half' as const,
+      // Next.js can expose an empty stream without either content header.
+      body: new ReadableStream({
+        start(controller) {
+          controller.close();
+        },
+      }),
+    };
+    const response = await DELETE(new NextRequest(url, options), params);
+    assert.equal(response.status, 204, path);
+    assert.equal(response.body, null);
+    const [target, init] = forwarded.at(-1)!;
+    assert.equal(target, `https://backend.example.test/api/v1/${path}`);
+    assert.equal(init.method, 'DELETE');
+    assert.equal(init.body, undefined);
+    const headers = new Headers(init.headers);
+    assert.equal(headers.get('authorization'), 'Bearer fixture');
+    assert.equal(headers.has('content-type'), false);
+    const invalid = new NextRequest(url, { ...options, body: 'unexpected' });
+    assert.equal((await DELETE(invalid, params)).status, 415);
+  }
+  assert.equal(forwarded.length, paths.length);
+});
+
+test('removing a resource accepts a 204 without a JSON envelope', async () => {
+  const result = await api<void>(
+    `/instructor/courses/${id}/lessons/${id}/resources/${id}`,
+    {
+      method: 'DELETE',
+      adapter: async (config) => {
+        assert.equal(config.data, undefined);
+        return {
+          config,
+          data: null,
+          headers: {},
+          status: 204,
+          statusText: 'No Content',
+        };
+      },
+    },
+  );
+  assert.equal(result, undefined);
+});
+
+test('course thumbnail requests forward image bytes without a session', async (context) => {
+  configurePlatform(context);
+  const path = `courses/thumbnails/${id}`;
+  const bytes = new Uint8Array([1, 2, 3]);
+  context.mock.method(
+    globalThis,
+    'fetch',
+    async (url: string, init: RequestInit) => {
+      assert.equal(url, `https://backend.example.test/api/v1/${path}`);
+      assert.equal(new Headers(init.headers).has('authorization'), false);
+      return new Response(bytes, { headers: { 'content-type': 'image/webp' } });
+    },
+  );
+  const result = await GET(
+    new NextRequest(`https://web.example.test/api/platform/${path}`),
+    { params: Promise.resolve({ path: path.split('/') }) },
+  );
+  assert.equal(result.headers.get('content-type'), 'image/webp');
+  assert.deepEqual(new Uint8Array(await result.arrayBuffer()), bytes);
+});
+
+test('instructor media preserves content length and streams only allowed file types', async (context) => {
+  configurePlatform(context);
   const fixture = 'WEBVTT\n\n';
   const content = [
     { type: 'text/vtt', length: fixture.length },

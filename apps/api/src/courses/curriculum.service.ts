@@ -138,7 +138,8 @@ export class CurriculumService {
     input: LessonDto,
   ) {
     return this.edit(actor, courseId, async (tx) => {
-      if (input.durationSeconds !== undefined && input.format !== 'VIDEO') {
+      const format = input.format ?? 'VIDEO';
+      if (input.durationSeconds !== undefined && format !== 'VIDEO') {
         throw new BadRequestException('Only video lessons accept a duration');
       }
       await this.requireSection(tx, courseId, sectionId);
@@ -150,6 +151,7 @@ export class CurriculumService {
       return tx.lesson.create({
         data: {
           ...input,
+          format,
           body: input.body ?? '',
           courseId,
           sectionId,
@@ -290,17 +292,23 @@ export class CurriculumService {
       `;
       const kind = asset && resourceKind(asset.contentType);
       if (!kind) throw new NotFoundException('Ready media asset not found');
-      const siblings = await tx.lessonResource.aggregate({
-        where: { lessonId },
-        _max: { position: true },
-        _count: true,
-      });
+      // edit() holds the course write lock through the check and insert.
+      if (
+        await tx.lessonResource.findFirst({
+          where: { lessonId },
+          select: { id: true },
+        })
+      ) {
+        throw new ConflictException(
+          'Remove the existing lesson file before attaching another.',
+        );
+      }
       return tx.lessonResource.create({
         data: {
           ...input,
           lessonId,
           kind,
-          position: nextPosition(siblings._count, siblings._max.position, 40),
+          position: 1,
         },
       });
     });

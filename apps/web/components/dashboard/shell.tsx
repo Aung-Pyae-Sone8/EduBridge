@@ -4,12 +4,10 @@ import {
   Award,
   Bell,
   BookOpen,
-  Compass,
   Flag,
   Folder,
   Plus,
   Shield,
-  ChartNoAxesCombined,
   ClipboardCheck,
   ExternalLink,
   LayoutDashboard,
@@ -49,8 +47,6 @@ import { useViewer } from '@/lib/viewer';
 const icons = {
   overview: LayoutDashboard,
   learning: BookOpen,
-  topics: ChartNoAxesCombined,
-  recommendations: Compass,
   notifications: Bell,
   certificates: Award,
   courses: BookOpen,
@@ -62,7 +58,6 @@ const icons = {
   instructors: UsersRound,
   categories: Folder,
   reports: Flag,
-  analytics: ChartNoAxesCombined,
 } satisfies Record<DashboardScreen, typeof LayoutDashboard>;
 
 export function Sidebar({ role, close }: { role: Role; close?: () => void }) {

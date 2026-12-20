@@ -46,12 +46,46 @@ export function QueryContent<T>({
   return query.data === undefined ? null : children(query.data);
 }
 
+export function VideoDownload({ endpoint }: { endpoint: string }) {
+  const download = useMutation({
+    mutationFn: () =>
+      api<Grant>(endpoint, { params: { disposition: 'attachment' } }),
+    onSuccess: ({ url }) => {
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = '';
+      link.referrerPolicy = 'no-referrer';
+      link.click();
+    },
+  });
+  return (
+    <div>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={download.isPending}
+        onClick={() => download.mutate()}
+      >
+        {download.isPending ? 'Preparing download…' : 'Download video'}
+      </Button>
+      {download.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          {errorMessage(download.error)}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function PrivateFile({
+  video,
   endpoint,
   label,
 }: {
   endpoint: string;
   label: string;
+  video?: boolean;
 }) {
   const grant = useMutation({ mutationFn: () => api<Grant>(endpoint) });
   const [expiredUrl, setExpiredUrl] = useState('');
@@ -68,6 +102,7 @@ export function PrivateFile({
   return (
     <div className="flex flex-wrap items-center gap-2 py-1">
       <span className="mr-auto text-sm">{label}</span>
+      {video && <VideoDownload endpoint={endpoint} />}
       {link && expiredUrl !== link.url && (
         <Button asChild size="sm">
           <a href={link.url} target="_blank" rel="noopener noreferrer">

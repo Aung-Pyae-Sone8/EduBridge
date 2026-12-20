@@ -1,5 +1,6 @@
 'use client';
 
+import { passwordPolicy } from '@edubridge/shared-types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, CircleCheck, LoaderCircle, MailCheck } from 'lucide-react';
@@ -90,6 +91,10 @@ export function AuthForm({ flow, next }: { flow: AuthFlow; next?: string }) {
   const passwordNeeded = !['forgot-password', 'resend-verification'].includes(
     flow,
   );
+  const settingPassword =
+    flow === 'register' ||
+    flow === 'reset-password' ||
+    flow === 'accept-invitation';
   const tokenNeeded = [
     'verify-email',
     'reset-password',
@@ -122,19 +127,21 @@ export function AuthForm({ flow, next }: { flow: AuthFlow; next?: string }) {
           message: 'Enter a display name of up to 120 characters.',
         });
       }
-      const minimum = flow === 'login' ? 1 : 15;
+      const length = Array.from(values.password).length;
       if (
         passwordNeeded &&
-        (Array.from(values.password).length < minimum ||
-          Array.from(values.password).length > 128)
+        (length > passwordPolicy.maxLength ||
+          (settingPassword
+            ? length < passwordPolicy.minLength ||
+              !passwordPolicy.requiredCharacters.test(values.password)
+            : length === 0))
       ) {
         context.addIssue({
           code: 'custom',
           path: ['password'],
-          message:
-            flow === 'login'
-              ? 'Enter your password.'
-              : 'Use 15 to 128 characters.',
+          message: settingPassword
+            ? passwordPolicy.message
+            : 'Enter your password.',
         });
       }
       if (tokenNeeded && !tokenPattern.test(values.token.trim())) {
@@ -304,14 +311,10 @@ export function AuthForm({ flow, next }: { flow: AuthFlow; next?: string }) {
                 : 'Password'
             }
             password
-            autoComplete={
-              flow === 'login' || flow === 'verify-email'
-                ? 'current-password'
-                : 'new-password'
-            }
+            autoComplete={settingPassword ? 'new-password' : 'current-password'}
             hint={
-              flow !== 'login' && flow !== 'verify-email'
-                ? 'Use at least 15 characters.'
+              settingPassword && !errors.password
+                ? passwordPolicy.message
                 : undefined
             }
             error={errors.password?.message}

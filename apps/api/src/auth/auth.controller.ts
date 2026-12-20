@@ -43,6 +43,7 @@ import {
   ProvisionInstructorDto,
   RefreshDto,
   RegistrationDto,
+  VerifyEmailDto,
 } from './auth.dto.js';
 import {
   CurrentActor,
@@ -134,7 +135,7 @@ export class AuthController {
     summary:
       'Verify a student email with the code and original registration password',
   })
-  async verifyEmail(@Body() input: NewPasswordDto) {
+  async verifyEmail(@Body() input: VerifyEmailDto) {
     await this.accounts.completeChallenge(
       'VERIFY_EMAIL',
       input.token,

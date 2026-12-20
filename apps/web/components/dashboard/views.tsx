@@ -23,12 +23,10 @@ import {
   type Enrollment,
   type Page,
   type Role,
-  type TopicPerformance,
   type Viewer,
 } from '@/lib/contracts';
 import {
   ActivityOverview,
-  Recommendations,
   StudentRecords,
 } from '@/components/student/sections';
 import { CourseList } from '@/components/management/course-list';
@@ -258,27 +256,12 @@ function StudentCourses({
       />
       {overview && <ActivityOverview viewerId={viewer.id} />}
       {enrollments.isSuccess && overview && (
-        <div className="mb-5 grid gap-3 sm:grid-cols-2">
+        <div className="mb-5">
           <Metric
             label="Enrolled courses"
             value={enrollments.data.pagination.total}
             icon={GraduationCap}
           />
-          <Link
-            href="/student/topics"
-            className="flex items-center justify-between gap-3 rounded-xl border bg-card p-5 hover:border-primary/40"
-          >
-            <div>
-              <p className="font-display text-xl font-bold">Topic progress</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Review your learning by subject.
-              </p>
-            </div>
-            <ArrowRight
-              className="size-5 shrink-0 text-primary"
-              aria-hidden="true"
-            />
-          </Link>
         </div>
       )}
       {enrollments.isPending ? (
@@ -302,99 +285,6 @@ function StudentCourses({
             <PageControl data={enrollments.data} change={setPage} />
           )}
         </>
-      )}
-    </>
-  );
-}
-
-function TopicProgress({ viewer }: { viewer: Viewer }) {
-  const [page, setPage] = useState(1);
-  const query = useQuery({
-    queryKey: ['topic-progress', viewer.id, page],
-    queryFn: ({ signal }) =>
-      api<Page<TopicPerformance>>('/me/analytics/topics', {
-        signal,
-        params: { page, limit: pageSize },
-      }),
-  });
-  return (
-    <>
-      <Heading
-        title="Topic progress"
-        description="See lesson completion and quiz performance grouped by topic."
-      />
-      {query.isPending ? (
-        <LoadingRows />
-      ) : query.isError ? (
-        <ErrorState
-          description={errorMessage(query.error)}
-          retry={() => void query.refetch()}
-        />
-      ) : query.data.items.length ? (
-        <>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {query.data.items.map(
-              ({
-                topic,
-                lessonsCompleted,
-                totalLessons,
-                completionPercent,
-                meanBestQuizPercent,
-                secondsSpent,
-              }) => (
-                <article
-                  key={topic.id}
-                  className="rounded-xl border bg-card p-5"
-                >
-                  <h2 className="text-xl font-bold tracking-tight">
-                    {topic.label}
-                  </h2>
-                  <div className="mt-3 flex justify-between gap-2 text-sm text-muted-foreground">
-                    <span>
-                      {lessonsCompleted} of {totalLessons} lessons
-                    </span>
-                    <strong className="text-foreground">
-                      {completionPercent}%
-                    </strong>
-                  </div>
-                  <progress
-                    max={100}
-                    value={completionPercent}
-                    className="mt-2 h-2 w-full accent-primary"
-                    aria-label={`${topic.label} completion`}
-                  />
-                  <dl className="mt-4 grid gap-2 border-t pt-3 text-sm">
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-muted-foreground">
-                        Best quiz average
-                      </dt>
-                      <dd className="font-semibold">
-                        {meanBestQuizPercent === null
-                          ? '—'
-                          : `${meanBestQuizPercent}%`}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-muted-foreground">
-                        Estimated learning time
-                      </dt>
-                      <dd className="font-semibold">
-                        {Math.round(secondsSpent / 60)} min
-                      </dd>
-                    </div>
-                  </dl>
-                </article>
-              ),
-            )}
-          </div>
-          <PageControl data={query.data} change={setPage} />
-        </>
-      ) : (
-        <EmptyState
-          title="No topic progress yet"
-          description="Topic reports will appear after you enroll in a course with topic tags."
-          action={<Browse />}
-        />
       )}
     </>
   );
@@ -490,15 +380,9 @@ export function DashboardView({
   if (!viewer || viewer.role.code !== role) return <LoadingRows />;
   if (screen === 'account') return <Account key={viewer.id} viewer={viewer} />;
   if (role === 'STUDENT') {
-    if (screen === 'recommendations')
-      return <Recommendations viewerId={viewer.id} />;
     if (screen === 'notifications' || screen === 'certificates')
       return <StudentRecords key={screen} viewerId={viewer.id} kind={screen} />;
-    return screen === 'topics' ? (
-      <TopicProgress viewer={viewer} />
-    ) : (
-      <StudentCourses viewer={viewer} overview={screen === 'overview'} />
-    );
+    return <StudentCourses viewer={viewer} overview={screen === 'overview'} />;
   }
   if (role === 'INSTRUCTOR') {
     if (screen === 'create')
@@ -525,10 +409,7 @@ export function DashboardView({
       />
     );
   }
-  if (screen === 'overview' || screen === 'analytics')
-    return (
-      <PlatformDashboard viewerId={viewer.id} detail={screen === 'analytics'} />
-    );
+  if (screen === 'overview') return <PlatformDashboard viewerId={viewer.id} />;
   if (screen === 'users' || screen === 'instructors')
     return (
       <Accounts

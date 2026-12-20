@@ -1,9 +1,19 @@
+export const passwordPolicy = {
+  minLength: 8,
+  maxLength: 128,
+  requiredCharacters:
+    /^(?=.*\p{Lu})(?=.*\p{Ll})(?=.*\p{Nd})(?=.*[\p{P}\p{S}])/su,
+  message:
+    'Use 8–128 characters with at least one uppercase letter, one lowercase letter, one number, and one special character (such as !, @, or #).',
+} as const;
+
 export type ServiceHealth = {
   status: 'ok';
   service: 'api' | 'web';
 };
 
 const MiB = 1024 * 1024;
+export const lessonFormats = ['VIDEO', 'DOCUMENT'] as const;
 export const lessonVideoMaxBytes = 300 * MiB;
 export const lessonMedia = {
   'video/mp4': {

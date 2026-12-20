@@ -51,7 +51,10 @@ export function Assessments({
   const remove = useManagementChange(
     viewerId,
     [endpoint, authorCourse(course.id)],
-    () => setSelected(''),
+    () => {
+      setSelected('');
+      if (page > 1 && list.data?.items.length === 1) setPage(page - 1);
+    },
   );
   return (
     <div className="space-y-4">

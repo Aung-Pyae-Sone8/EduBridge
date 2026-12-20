@@ -1,3 +1,4 @@
+import { lessonFormats } from '@edubridge/shared-types';
 import { MAX_VIDEO_SECONDS } from '../learning/learning-metrics.js';
 import { ParseUUIDPipe } from '@nestjs/common';
 import {
@@ -11,6 +12,7 @@ import {
   ArrayMaxSize,
   ArrayUnique,
   IsArray,
+  IsBase64,
   IsBoolean,
   IsEnum,
   IsInt,
@@ -28,7 +30,6 @@ import {
   CourseLevel,
   CourseReviewStatus,
   CourseStatus,
-  LessonFormat,
 } from '../../generated/prisma/client.js';
 import { PaginationQueryDto } from '../common/query.js';
 
@@ -96,6 +97,13 @@ export class CourseDto extends TitleDto {
   @IsUrl({ protocols: ['https'], require_protocol: true, disallow_auth: true })
   thumbnailUrl?: string | null;
 
+  @ApiPropertyOptional({ format: 'byte', maxLength: 320000, writeOnly: true })
+  @ValidateIf(provided)
+  @IsString()
+  @Length(1, 320000)
+  @IsBase64()
+  thumbnailImage?: string;
+
   @ApiProperty({ enum: CourseLevel })
   @IsEnum(CourseLevel)
   level!: CourseLevel;
@@ -128,10 +136,10 @@ export class LessonDto extends TitleDto {
   @Matches(plainText)
   body?: string;
 
-  @ApiPropertyOptional({ enum: LessonFormat, default: 'TEXT' })
+  @ApiPropertyOptional({ enum: [...lessonFormats], default: 'VIDEO' })
   @ValidateIf(provided)
-  @IsEnum(LessonFormat)
-  format?: LessonFormat;
+  @IsIn(lessonFormats)
+  format?: (typeof lessonFormats)[number];
 
   @ApiPropertyOptional({ type: Boolean, default: false })
   @ValidateIf(provided)

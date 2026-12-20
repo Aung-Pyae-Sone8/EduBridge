@@ -133,9 +133,9 @@ The built-in image generation tool produced `apps/web/public/images/learning-at-
 
 ### Student web application
 
-Sign in as a verified student and open `/student`. Browse and enroll from `/courses`, then use My Courses to open the course workspace. The workspace includes lessons, saved video positions, quizzes, and assignment submissions. The dashboard summarizes recent activity, upcoming work, scores, and suggested next lessons.
+Sign in as a verified student and open `/student`. Browse and enroll from `/courses`, then use My Courses to open the course workspace. The workspace includes lessons, saved video positions, quizzes, and assignment submissions. The dashboard summarizes recent learning activity and quiz scores.
 
-The catalog supports `sort=newest` and `sort=popular`. Popularity counts enrollments. Recommendations prioritize published courses with topics from the student's enrollments and fill remaining places with popular published courses.
+The course catalog supports search, category filters, and skill level filters.
 
 Quiz drafts stay in the browser for the signed-in student and attempt. The API controls deadlines and grades, and supplies explanations after submission. Assignment PDFs are limited to 15 MiB and use the configured private object store. Quiz and assignment grades appear in Notifications. Students can claim a certificate once they have completed every lesson and passed every required quiz.
 
@@ -143,7 +143,7 @@ Quiz drafts stay in the browser for the signed-in student and attempt. The API c
 
 Instructors start at `/instructor`. Create a draft, add its curriculum and assessments, and submit it for approval. After approval, publish from the course workspace. The Enrollments and Analytics tabs show course performance. The Assignments and Quizzes tabs include grading for submitted work and written quiz answers.
 
-Administrators start at `/admin`. The sidebar includes user and instructor management, course approval and visibility controls, categories, reports, and platform analytics. Instructor invitations use the configured email relay. Signed course resources use the private object store, while course thumbnails are instructor-supplied HTTPS image URLs.
+Administrators start at `/admin`. The sidebar includes user and instructor management, course approval and visibility controls, categories, and reports. Instructor invitations use the configured email relay. Signed course resources use the private object store, while uploaded course thumbnails are resized and stored in PostgreSQL. Existing HTTPS thumbnails remain supported.
 
 Signed-in students and instructors can report a published course from its detail page. Administrators can resolve reports and change course visibility from Course moderation. Analytics count active users by device activity in the last 30 days and group daily enrollment and lesson completions in UTC.
 
@@ -186,7 +186,7 @@ A course requires administrator approval before its first publication. The curri
 
 Set `S3_BUCKET` and `S3_REGION`. Set `S3_ENDPOINT` for a custom provider and supply its credentials if it does not use the AWS credential chain. Use a private bucket with GET, PUT, and DELETE permissions scoped to `course-assets/`. The endpoint must be reachable by download clients. Configure the bucket's CORS policy for browser delivery if the application uses a different origin.
 
-Instructors upload raw bytes to `POST /uploads?fileName=example.pdf` with a supported Content-Type and a known Content-Length. Limits are 300 MiB for MP4, WebM, or MOV, 15 MiB for PDF, and 256 KiB for WebVTT. For video uploads, the API detects the format from the file header and stores the original bytes with the detected type. Playback depends on the browser and codecs. The API stages each file locally, validates its type and size, and stores a SHA-256 checksum with the media metadata. Attach the returned asset ID to a lesson. Authorized download requests return a signed URL valid for 60 seconds. A grant issued before a visibility change remains valid until it expires.
+Instructors upload raw bytes to `POST /uploads?fileName=example.pdf` with a supported Content-Type and a known Content-Length. Limits are 300 MiB for MP4, WebM, or MOV, 15 MiB for PDF, and 256 KiB for WebVTT. For video uploads, the API detects the format from the file header and stores the original bytes with the detected type. Playback depends on the browser and codecs. The API stages each file locally, validates its type and size, and stores a SHA-256 checksum with the media metadata. Each lesson accepts one attached file. Detach the existing resource before attaching a replacement. Authorized download requests return a signed URL valid for 60 seconds. A grant issued before a visibility change remains valid until it expires.
 
 ### Progress and assessment APIs
 

@@ -1,0 +1,5 @@
+CREATE TABLE "CourseThumbnail" (
+    "id" UUID PRIMARY KEY,
+    "courseId" UUID NOT NULL UNIQUE REFERENCES "Course"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+    "image" BYTEA NOT NULL
+);

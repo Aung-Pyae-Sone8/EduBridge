@@ -21,10 +21,8 @@ import { CourseCard } from './course-card';
 export type CatalogFilters = {
   search?: string;
   category?: string;
-  topic?: string;
   level?: CourseLevel;
   cursor?: string;
-  sort?: 'popular';
 };
 const selectClass =
   'h-11 w-full rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground md:w-auto';
@@ -71,11 +69,6 @@ export function Catalog({ filters }: { filters: CatalogFilters }) {
     queryFn: ({ signal }) =>
       api<Page<Taxonomy>>('/categories', { signal, params: { limit: 100 } }),
   });
-  const topics = useQuery({
-    queryKey: ['topics', 100],
-    queryFn: ({ signal }) =>
-      api<Page<Taxonomy>>('/topics', { signal, params: { limit: 100 } }),
-  });
   const courses = useQuery({
     queryKey: ['catalog', filters],
     queryFn: ({ signal }) =>
@@ -84,9 +77,7 @@ export function Catalog({ filters }: { filters: CatalogFilters }) {
         params: { ...filters, limit: 9 },
       }),
   });
-  const filtered = Boolean(
-    filters.search || filters.category || filters.topic || filters.level,
-  );
+  const filtered = Boolean(filters.search || filters.category || filters.level);
 
   function navigate(values: CatalogFilters) {
     const query = new URLSearchParams();
@@ -112,7 +103,7 @@ export function Catalog({ filters }: { filters: CatalogFilters }) {
           Course catalog
         </h1>
         <p className="mt-3 max-w-xl text-sm leading-7 text-muted-foreground sm:text-base">
-          Find a course by subject, topic, or skill level.
+          Search for a course or filter by category and skill level.
         </p>
       </div>
       <section className="mt-7 grid gap-3" aria-label="Filter courses">
@@ -138,18 +129,6 @@ export function Catalog({ filters }: { filters: CatalogFilters }) {
               }
             />
             <SelectFilter
-              label="All topics"
-              value={filters.topic}
-              options={options(topics.data)}
-              onChange={(value) =>
-                navigate({
-                  ...filters,
-                  topic: value || undefined,
-                  cursor: undefined,
-                })
-              }
-            />
-            <SelectFilter
               label="All levels"
               value={filters.level}
               options={courseLevels.map((value) => ({
@@ -160,18 +139,6 @@ export function Catalog({ filters }: { filters: CatalogFilters }) {
                 navigate({
                   ...filters,
                   level: (value || undefined) as CourseLevel | undefined,
-                  cursor: undefined,
-                })
-              }
-            />
-            <SelectFilter
-              label="Newest first"
-              value={filters.sort}
-              options={[{ value: 'popular', label: 'Most popular' }]}
-              onChange={(value) =>
-                navigate({
-                  ...filters,
-                  sort: value === 'popular' ? 'popular' : undefined,
                   cursor: undefined,
                 })
               }

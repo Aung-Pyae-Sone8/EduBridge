@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
+import sharp from 'sharp';
 import { createApp } from '../src/app.js';
 import {
   Credentials,
@@ -169,6 +170,21 @@ test(
       request(method, `/instructor/courses${path}`, owner.access, payload);
     const review = (path: string, reason: string, access = admin.access) =>
       request('POST', `/admin/courses${path}`, access, { reason });
+    const unused = await ok(
+      await request('POST', '/admin/categories', admin.access, {
+        slug: randomUUID(),
+        label: 'Temporary category',
+      }),
+      201,
+    );
+    await ok(
+      await request('DELETE', `/admin/categories/${unused.id}`, admin.access),
+      204,
+    );
+    assert.equal(
+      await prisma.courseCategory.findUnique({ where: { id: unused.id } }),
+      null,
+    );
     const category = await ok(
       await request('POST', '/admin/categories', admin.access, {
         slug: tag,
@@ -202,6 +218,57 @@ test(
       (await author('POST', '', { ...input, instructorId: stranger.id }))
         .status,
       400,
+    );
+    const image = await sharp({
+      create: { width: 1200, height: 600, channels: 3, background: 'blue' },
+    })
+      .png()
+      .toBuffer();
+    const withImage = {
+      ...input,
+      slug: `image-${tag}`,
+      thumbnailUrl: undefined,
+      thumbnailImage: image.toString('base64'),
+    };
+    assert.equal(
+      (
+        await author('POST', '', {
+          ...withImage,
+          thumbnailImage: 'bm90YW5pbWFnZQ==',
+        })
+      ).status,
+      400,
+    );
+    const draft = await ok(await author('POST', '', withImage), 201);
+    const imagePath = (url: string) => url.replace(/^\/api\/platform/, '');
+    assert.match(draft.thumbnailUrl, /^\/api\/platform\/courses\/thumbnails\//);
+    const downloaded = await request('GET', imagePath(draft.thumbnailUrl));
+    assert.equal(downloaded.status, 200);
+    assert.equal(downloaded.headers.get('content-type'), 'image/webp');
+    const metadata = await sharp(
+      Buffer.from(await downloaded.arrayBuffer()),
+    ).metadata();
+    assert.equal(metadata.width, 960);
+    const edit = (data: object) => author('PATCH', `/${draft.id}`, data);
+    assert.equal(
+      (await ok(await edit({ title: 'Renamed' }))).thumbnailUrl,
+      draft.thumbnailUrl,
+    );
+    const replacement = await ok(
+      await edit({ thumbnailImage: withImage.thumbnailImage }),
+    );
+    assert.notEqual(replacement.thumbnailUrl, draft.thumbnailUrl);
+    assert.equal(
+      (await request('GET', imagePath(draft.thumbnailUrl))).status,
+      404,
+    );
+    assert.equal(
+      (await ok(await edit({ thumbnailUrl: null }))).thumbnailUrl,
+      null,
+    );
+    assert.equal(
+      (await request('GET', imagePath(replacement.thumbnailUrl))).status,
+      404,
     );
     const course = await ok(await author('POST', '', input), 201);
     assert.deepEqual(course.objectives, input.objectives);
@@ -257,9 +324,15 @@ test(
       }),
     );
     const lessons = `${path}/sections/${section.id}/lessons`;
+    assert.equal(
+      (await author('POST', lessons, { title: 'Reading', format: 'TEXT' }))
+        .status,
+      400,
+    );
     const preview = await ok(
       await author('POST', lessons, {
         title: 'Preview',
+        format: 'DOCUMENT',
         body: 'Public excerpt',
         previewable: true,
       }),
@@ -276,6 +349,11 @@ test(
       await author('POST', lessons, { title: 'Video', format: 'VIDEO' }),
       201,
     );
+    assert.equal(
+      (await author('PATCH', `${path}/lessons/${video.id}`, { format: 'TEXT' }))
+        .status,
+      400,
+    );
     const removed = await ok(
       await author('POST', `${path}/sections/${other.id}/lessons`, {
         title: 'Remove me',
@@ -283,6 +361,7 @@ test(
       }),
       201,
     );
+    assert.equal(removed.format, 'VIDEO');
     await ok(await author('DELETE', `${path}/sections/${other.id}`), 204);
     assert.equal(
       await prisma.lesson.findUnique({ where: { id: removed.id } }),
@@ -351,8 +430,50 @@ test(
         label: 'Resource',
       });
     assert.equal((await link(document.id, foreignAsset.id)).status, 404);
+    const temporary = await ok(
+      await author('POST', lessons, {
+        title: 'Temporary lesson',
+        body: 'Temporary',
+      }),
+      201,
+    );
+    const attempts = await Promise.all([
+      link(temporary.id, pdfAsset.id),
+      link(temporary.id, publicAsset.id),
+    ]);
+    assert.deepEqual(
+      attempts.map((response) => response.status).sort(),
+      [201, 409],
+    );
+    const attachment = await ok(
+      attempts.find((response) => response.status === 201)!,
+      201,
+    );
+    assert.equal(
+      await prisma.lessonResource.count({ where: { lessonId: temporary.id } }),
+      1,
+    );
+    const lessonPath = `${path}/lessons/${temporary.id}`;
+    await ok(
+      await author('DELETE', `${lessonPath}/resources/${attachment.id}`),
+      204,
+    );
+    assert.equal(
+      await prisma.lessonResource.findUnique({ where: { id: attachment.id } }),
+      null,
+    );
+    const replacementFile = await ok(
+      await link(temporary.id, videoAsset.id),
+      201,
+    );
+    assert.notEqual(replacementFile.id, attachment.id);
+    await ok(await author('DELETE', lessonPath), 204);
+    assert.equal(
+      await prisma.lesson.findUnique({ where: { id: temporary.id } }),
+      null,
+    );
     const resource = await ok(await link(document.id, pdfAsset.id), 201);
-    await ok(await link(video.id, videoAsset.id), 201);
+    const videoResource = await ok(await link(video.id, videoAsset.id), 201);
     const previewResource = await ok(
       await link(preview.id, publicAsset.id),
       201,
@@ -466,11 +587,19 @@ test(
       await author('POST', `${secondPath}/sections`, { title: 'Only section' }),
       201,
     );
-    await ok(
+    const secondLesson = await ok(
       await author(
         'POST',
         `${secondPath}/sections/${secondSection.id}/lessons`,
-        { title: 'Only lesson', body: 'Text' },
+        { title: 'Only lesson', format: 'DOCUMENT' },
+      ),
+      201,
+    );
+    await ok(
+      await author(
+        'POST',
+        `${secondPath}/lessons/${secondLesson.id}/resources`,
+        { assetId: pdfAsset.id, label: 'Worksheet' },
       ),
       201,
     );
@@ -555,6 +684,26 @@ test(
     );
     await ok(
       await request('GET', `${publicPath}${privateDownload}`, student.access),
+    );
+    const videoPath = `${publicPath}/lessons/${video.id}/resources/${videoResource.id}/download`;
+    const savePath = `${videoPath}?disposition=attachment`;
+    assert.equal(
+      (await request('GET', savePath, otherStudent.access)).status,
+      403,
+    );
+    const stream = await ok(await request('GET', videoPath, student.access));
+    assert.equal(
+      new URL(stream.url).searchParams.get('response-content-disposition'),
+      'inline',
+    );
+    const saved = await ok(await request('GET', savePath, student.access));
+    assert.equal(
+      new URL(saved.url).searchParams.get('response-content-disposition'),
+      'attachment; filename="lesson-file.mov"',
+    );
+    assert.deepEqual(
+      Buffer.from(await (await fetch(saved.url)).arrayBuffer()),
+      quicktime,
     );
     const completion = (lesson: string) =>
       request(

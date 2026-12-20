@@ -86,6 +86,7 @@ export class DeliveryService {
     courseId: string,
     lessonId: string,
     id: string,
+    attachment = false,
   ) {
     const asset = await this.access(
       audience,
@@ -94,12 +95,24 @@ export class DeliveryService {
       async (tx, lesson) => {
         const row = await tx.lessonResource.findFirst({
           where: { id, lesson, asset: { state: 'READY' } },
-          select: { asset: { select: { objectKey: true, contentType: true } } },
+          select: {
+            asset: {
+              select: {
+                objectKey: true,
+                contentType: true,
+                originalName: true,
+              },
+            },
+          },
         });
         if (!row) throw new NotFoundException('Lesson resource not found');
         return row.asset;
       },
     );
-    return this.storage.download(asset.objectKey, asset.contentType);
+    return this.storage.download(
+      asset.objectKey,
+      asset.contentType,
+      attachment ? asset.originalName : undefined,
+    );
   }
 }

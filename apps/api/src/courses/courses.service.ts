@@ -26,6 +26,7 @@ import type {
   CoursePatchDto,
   ManagementQuery,
 } from './course.dto.js';
+import { prepareThumbnail, thumbnailPath } from './thumbnail.js';
 
 export const card = {
   id: true,
@@ -252,7 +253,24 @@ export class CoursesService {
     }
   }
 
-  create(actor: Actor, { topicIds, ...fields }: CourseDto) {
+  async thumbnail(id: string) {
+    const row = await this.prisma.client.courseThumbnail.findUnique({
+      where: { id },
+      select: { image: true },
+    });
+    if (!row) throw new NotFoundException('Course image not found');
+    return row.image;
+  }
+
+  async create(
+    actor: Actor,
+    { topicIds, thumbnailImage, ...fields }: CourseDto,
+  ) {
+    const thumbnail = await prepareThumbnail(
+      thumbnailImage,
+      fields.thumbnailUrl,
+    );
+    if (thumbnail) fields.thumbnailUrl = thumbnailPath(thumbnail.id);
     return mapConstraint(() =>
       this.prisma.transaction(async (tx) => {
         await requireActiveActor(tx, actor);
@@ -260,6 +278,7 @@ export class CoursesService {
         return tx.course.create({
           data: {
             ...fields,
+            thumbnail: thumbnail ? { create: thumbnail } : undefined,
             instructorId: actor.userId,
             topics: {
               create: (topicIds ?? []).map((topicId) => ({ topicId })),
@@ -271,9 +290,14 @@ export class CoursesService {
     );
   }
 
-  update(actor: Actor, id: string, input: CoursePatchDto) {
+  async update(actor: Actor, id: string, input: CoursePatchDto) {
     requireChanges(input);
-    const { topicIds, ...fields } = input;
+    const { topicIds, thumbnailImage, ...fields } = input;
+    const thumbnail = await prepareThumbnail(
+      thumbnailImage,
+      fields.thumbnailUrl,
+    );
+    if (thumbnail) fields.thumbnailUrl = thumbnailPath(thumbnail.id);
     return mapConstraint(() =>
       this.prisma.transaction(async (tx) => {
         await requireActiveActor(tx, actor);
@@ -293,6 +317,13 @@ export class CoursesService {
           if (topicIds.length)
             await tx.courseTopic.createMany({
               data: topicIds.map((topicId) => ({ courseId: id, topicId })),
+            });
+        }
+        if (fields.thumbnailUrl !== undefined) {
+          await tx.courseThumbnail.deleteMany({ where: { courseId: id } });
+          if (thumbnail)
+            await tx.courseThumbnail.create({
+              data: { ...thumbnail, courseId: id },
             });
         }
         if (!course.publishedAt) await invalidateReview(tx, course);

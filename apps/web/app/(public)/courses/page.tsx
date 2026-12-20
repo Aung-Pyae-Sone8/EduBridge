@@ -24,22 +24,14 @@ export default async function CoursesPage({
   const filters: CatalogFilters = {
     search: scalar(params.search)?.trim().slice(0, 120) || undefined,
     category: slug(scalar(params.category)),
-    topic: slug(scalar(params.topic)),
     level,
-    sort: scalar(params.sort) === 'popular' ? 'popular' : undefined,
     cursor:
       cursor && /^[A-Za-z0-9_-]{1,160}$/.test(cursor) ? cursor : undefined,
   };
   return (
     <Catalog
       filters={filters}
-      key={JSON.stringify([
-        filters.search,
-        filters.category,
-        filters.topic,
-        filters.level,
-        filters.sort,
-      ])}
+      key={JSON.stringify([filters.search, filters.category, filters.level])}
     />
   );
 }

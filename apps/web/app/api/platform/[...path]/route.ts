@@ -74,12 +74,9 @@ class BodyError extends Error {
 async function jsonBody(request: NextRequest, limit: number) {
   if (!request.body || request.headers.get('content-length') === '0')
     return undefined;
-  if (
-    request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() !==
-    'application/json'
-  ) {
-    throw new BodyError(415, 'Send an application/json request.');
-  }
+  const isJson =
+    request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() ===
+    'application/json';
   const reader = request.body.getReader();
   const decoder = new TextDecoder();
   let size = 0;
@@ -88,6 +85,12 @@ async function jsonBody(request: NextRequest, limit: number) {
     for (;;) {
       const { value, done } = await reader.read();
       if (done) break;
+      // Next.js may provide an empty stream for a bodyless DELETE.
+      if (!value.byteLength) continue;
+      if (!isJson) {
+        await reader.cancel();
+        throw new BodyError(415, 'Send an application/json request.');
+      }
       size += value.byteLength;
       if (size > limit) {
         await reader.cancel();
@@ -98,7 +101,7 @@ async function jsonBody(request: NextRequest, limit: number) {
   } finally {
     reader.releaseLock();
   }
-  return content + decoder.decode();
+  return size ? content + decoder.decode() : undefined;
 }
 
 async function pdfBody(request: NextRequest) {
@@ -222,6 +225,17 @@ async function handler(
     if (request.method !== 'GET' && request.headers.get('origin') !== origin) {
       return failure(403, 'INVALID_ORIGIN', 'Request origin is not allowed.');
     }
+    if (kind === 'thumbnail') {
+      const image = await backendFetch(path);
+      if (!image.ok) return await fromBackend(image);
+      return new NextResponse(image.body, {
+        headers: {
+          'Content-Type': 'image/webp',
+          'X-Content-Type-Options': 'nosniff',
+          'Cache-Control': 'public, max-age=3600',
+        },
+      });
+    }
     if (kind === 'refresh') return await refreshSession(request, origin);
     if (kind === 'logout') return await logout(request, origin);
     const access = request.cookies.get(accessCookie)?.value;
@@ -250,6 +264,25 @@ async function handler(
           query: request.nextUrl.search,
         }),
       );
+    // All allowed DELETE routes identify their target entirely in the path.
+    if (request.method === 'DELETE') {
+      if (
+        request.headers.has('transfer-encoding') ||
+        Number(request.headers.get('content-length')) > 0 ||
+        (request.body &&
+          request.headers.has('content-type') &&
+          !request.headers.has('content-length'))
+      ) {
+        return failure(
+          415,
+          'INVALID_BODY',
+          'Send this request without a body.',
+        );
+      }
+      return await fromBackend(
+        await backendFetch(path, { method: 'DELETE', access }),
+      );
+    }
     const limit =
       kind === 'private' &&
       (path.endsWith('/submission') || path.startsWith('instructor/courses'))

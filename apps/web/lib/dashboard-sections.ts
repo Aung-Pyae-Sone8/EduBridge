@@ -4,12 +4,6 @@ export const dashboardSections = {
   STUDENT: [
     { key: 'overview', title: 'Overview', path: '' },
     { key: 'learning', title: 'My courses', path: '/learning' },
-    { key: 'topics', title: 'Learning progress', path: '/topics' },
-    {
-      key: 'recommendations',
-      title: 'Recommended courses',
-      path: '/recommendations',
-    },
     { key: 'notifications', title: 'Notifications', path: '/notifications' },
     { key: 'certificates', title: 'Certificates', path: '/certificates' },
     { key: 'account', title: 'Student profile', path: '/account' },
@@ -28,7 +22,6 @@ export const dashboardSections = {
     { key: 'instructors', title: 'Instructors', path: '/instructors' },
     { key: 'categories', title: 'Categories', path: '/categories' },
     { key: 'reports', title: 'Reported content', path: '/reports' },
-    { key: 'analytics', title: 'Platform analytics', path: '/analytics' },
     { key: 'account', title: 'Account settings', path: '/account' },
   ],
 } as const;

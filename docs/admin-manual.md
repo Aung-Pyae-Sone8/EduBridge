@@ -34,6 +34,6 @@ Open **Categories**. Enter the category name and URL slug to create a category. 
 
 ## Review platform activity
 
-Open **Overview** for counts of students, instructors, published courses, and pending reviews. Open **Platform analytics** for enrollment and completion metrics and the activity chart. The active-user count covers device activity in the last 30 days. Daily enrollment and lesson completion totals use UTC.
+Open **Overview** to see student, instructor, published course, and pending review counts, along with total and completed enrollments. The active-user count covers device activity in the last 30 days.
 
 Use **Account settings** to change your display name and **Save changes** to apply it.

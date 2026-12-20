@@ -47,6 +47,7 @@ export async function api<T>(path: string, options: AxiosRequestConfig = {}) {
     ...options,
     url: path,
   });
+  if (response.status === 204) return undefined as T;
   return response.data.data;
 }
 export async function getViewer(signal?: AbortSignal): Promise<Viewer | null> {

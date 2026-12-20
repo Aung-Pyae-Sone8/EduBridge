@@ -10,6 +10,7 @@ import {
   Patch,
   Post,
   Query,
+  StreamableFile,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
@@ -20,6 +21,7 @@ import {
   RequireRoles,
   type Actor,
 } from '../auth/authorization.js';
+import { RawResponse } from '../common/http.js';
 import { DatabaseModule } from '../database/database.module.js';
 import {
   CatalogQuery,
@@ -47,6 +49,17 @@ class CatalogController {
   })
   list(@Query() query: CatalogQuery) {
     return this.courses.catalog(query);
+  }
+
+  @Get('thumbnails/:imageId')
+  @RawResponse()
+  @Header('Cache-Control', 'public, max-age=3600')
+  @Header('X-Content-Type-Options', 'nosniff')
+  @ApiOperation({ summary: 'Read a course thumbnail' })
+  async thumbnail(@Param('imageId', uuid) id: string) {
+    return new StreamableFile(await this.courses.thumbnail(id), {
+      type: 'image/webp',
+    });
   }
 
   @Get(':courseId')

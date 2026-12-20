@@ -103,7 +103,6 @@ export type LearningMetrics = {
   meanBestQuizPercent: number | null;
   completionPercent: number;
 };
-export type TopicPerformance = LearningMetrics & { topic: Taxonomy };
 export type ManagedUser = Viewer & { active: boolean };
 export type ApiEnvelope<T> = { data: T };
 export type ApiFailure = {
