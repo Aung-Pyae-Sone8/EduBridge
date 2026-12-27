@@ -10,6 +10,16 @@ import { dashboardLocation } from '../lib/dashboard-sections';
 const course = '0fce4465-725c-4794-8dc0-425eb095780d';
 const lesson = '837e0a30-2458-42e9-9ffb-2d2fdac685f4';
 
+test('course and lesson reports require authenticated POST requests', () => {
+  for (const path of [
+    `courses/${course}/reports`,
+    `courses/${course}/lessons/${lesson}/reports`,
+  ]) {
+    assert.equal(backendRoute('POST', path), 'private');
+    assert.equal(backendRoute('GET', path), undefined);
+  }
+});
+
 test('the web adapter accepts only explicitly mapped backend methods and paths', () => {
   assert.equal(backendRoute('GET', 'courses'), 'public');
   assert.equal(

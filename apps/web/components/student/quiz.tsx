@@ -47,6 +47,7 @@ function QuizHistory({
   const router = useRouter();
   const endpoint = `${courseApi(courseId)}/quizzes/${quizId}/attempts`;
   const href = learningPath(courseId, `quiz/${quizId}`);
+  const client = useQueryClient();
   const startKey = useRef<string | null>(null);
   const [page, setPage] = useState(1);
   const history = useCourseQuery<Page<Attempt>>(viewerId, endpoint, true, page);
@@ -56,7 +57,12 @@ function QuizHistory({
         method: 'POST',
         data: { attemptKey: (startKey.current ??= crypto.randomUUID()) },
       }),
-    onSuccess: (attempt) => router.push(`${href}/${attempt.id}`),
+    onSuccess: (attempt) => {
+      void client.invalidateQueries({
+        queryKey: ['student-course', viewerId, endpoint],
+      });
+      router.push(`${href}/${attempt.id}`);
+    },
     onError: () => {
       if (page === 1) void history.refetch();
       else setPage(1);
@@ -105,7 +111,9 @@ function QuizHistory({
               </ul>
             ) : (
               <p className="my-4 text-sm text-muted-foreground">
-                No attempts yet. The timer starts as soon as you start a quiz.
+                You have one attempt. The timer starts immediately and keeps
+                running if you leave. You cannot retake the quiz after
+                submission or timeout.
               </p>
             )}
             {pagination.totalPages > 1 && (
@@ -131,15 +139,14 @@ function QuizHistory({
                 </Button>
               </div>
             )}
-            {page === 1 &&
-              !items.some((attempt) => attempt.status === 'IN_PROGRESS') && (
-                <Button
-                  onClick={() => start.mutate()}
-                  disabled={start.isPending || start.isSuccess}
-                >
-                  {start.isPending ? 'Starting…' : 'Start quiz'}
-                </Button>
-              )}
+            {page === 1 && items.length === 0 && (
+              <Button
+                onClick={() => start.mutate()}
+                disabled={start.isPending || start.isSuccess}
+              >
+                {start.isPending ? 'Starting…' : 'Start quiz'}
+              </Button>
+            )}
           </>
         )}
       </QueryContent>
@@ -164,10 +171,10 @@ function QuizResults({
       <div className="space-y-4">
         <p className="text-lg font-semibold">
           {attempt.status === 'EXPIRED'
-            ? 'This attempt has expired. Return to quiz attempts to try again.'
+            ? 'Your attempt expired. No further attempts are available.'
             : attempt.status === 'PENDING_GRADE'
               ? 'Your instructor will grade the written answers.'
-              : `${attempt.percent}% · ${attempt.passed ? 'Passed' : 'Try again'}`}
+              : `${attempt.percent}% · ${attempt.passed ? 'Passed' : 'Did not pass'}`}
         </p>
         {attempt.responses?.length ? (
           <ol className="divide-y">
@@ -439,8 +446,8 @@ function ActiveQuiz({
           <ModalContent>
             <ModalTitle>Submit your answers?</ModalTitle>
             <ModalDescription>
-              {questions.length - hasAnswer.size} unanswered. Your instructor
-              will see the submitted attempt.
+              {questions.length - hasAnswer.size} unanswered. This is your only
+              attempt. You cannot change your answers after submitting.
             </ModalDescription>
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => setConfirm(false)}>

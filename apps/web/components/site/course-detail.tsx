@@ -26,8 +26,7 @@ import { learningPath, lessonPath } from '@/lib/student';
 import { titleCase } from '@/lib/utils';
 import { useViewer } from '@/lib/viewer';
 import { VideoDownload } from '@/components/student/course-data';
-import { Confirm } from '@/components/management/common';
-import { useManagementChange } from '@/lib/management';
+import { ReportContent } from '@/components/management/report-content';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -230,6 +229,15 @@ function LessonDialog({
             )}
           </div>
         )}
+        {content.isSuccess && viewer && viewer.role.code !== 'ADMIN' && (
+          <div>
+            <ReportContent
+              viewerId={viewer.id}
+              courseId={courseId}
+              lessonId={lesson.id}
+            />
+          </div>
+        )}
         {mode === 'lesson' && content.isSuccess && (
           <div className="grid gap-2 border-t pt-4">
             <Button
@@ -260,7 +268,6 @@ function LessonDialog({
 export function CourseDetails({ id }: { id: string }) {
   const cache = useQueryClient();
   const { data: viewer } = useViewer();
-  const report = useManagementChange(viewer?.id ?? '', []);
   const course = useQuery({
     queryKey: ['course', id],
     queryFn: ({ signal }) => api<CourseDetail>(`/courses/${id}`, { signal }),
@@ -470,24 +477,7 @@ export function CourseDetails({ id }: { id: string }) {
           </div>
           {viewer && viewer.role.code !== 'ADMIN' && (
             <div className="border-t p-5">
-              {report.isSuccess ? (
-                <p role="status" className="text-sm text-muted-foreground">
-                  Your report is on file.
-                </p>
-              ) : (
-                <Confirm
-                  label="Report course"
-                  description="Tell the moderation team what needs review."
-                  reason
-                  submit={(reason) =>
-                    report.mutateAsync({
-                      path: `/courses/${id}/reports`,
-                      method: 'POST',
-                      data: { reason },
-                    })
-                  }
-                />
-              )}
+              <ReportContent key={id} viewerId={viewer.id} courseId={id} />
             </div>
           )}
         </aside>

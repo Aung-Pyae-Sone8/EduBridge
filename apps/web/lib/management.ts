@@ -29,6 +29,15 @@ export type {
   Taxonomy,
 };
 
+export function newCourseSlug(title: string) {
+  const prefix = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .slice(0, 103)
+    .replace(/^-|-$/g, '');
+  return `${prefix || 'course'}-${crypto.randomUUID()}`;
+}
+
 export const authorCourse = (id: string) => `/instructor/courses/${id}`;
 export const instructorPage = (id: string, tab = '') =>
   authorCourse(id) + (tab ? '/' + tab : '');
@@ -63,6 +72,7 @@ export type Report = {
   resolvedAt: string | null;
   resolution: string | null;
   course: { id: string; title: string; status: string };
+  lesson: { id: string; title: string } | null;
   reporter: { displayName: string };
 };
 export type PlatformOverview = {

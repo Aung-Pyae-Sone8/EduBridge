@@ -143,7 +143,7 @@ export function Accounts({
                 required
               />
             </Field>
-            <Field label="Display name">
+            <Field label="Name">
               <input
                 name="displayName"
                 className={inputClass}
@@ -556,7 +556,7 @@ export function Reports({ viewerId }: { viewerId: string }) {
   return (
     <div className="space-y-5">
       <h1 className="text-3xl font-bold">Reported content</h1>
-      <Block title="Course reports">
+      <Block title="Course and lesson reports">
         <Field label="Report status">
           <select
             className={inputClass}
@@ -583,6 +583,17 @@ export function Reports({ viewerId }: { viewerId: string }) {
                       >
                         {report.course.title}
                       </Link>
+                      {report.lesson ? (
+                        <AdminLesson
+                          viewerId={viewerId}
+                          path={`${adminCourse(report.course.id)}/lessons/${report.lesson.id}`}
+                          title={`Lesson: ${report.lesson.title}`}
+                        />
+                      ) : (
+                        <p className="text-sm text-muted-foreground">
+                          Entire course
+                        </p>
+                      )}
                       <p className="text-xs text-muted-foreground">
                         {report.reporter.displayName} ·{' '}
                         {dateLabel(report.createdAt)}

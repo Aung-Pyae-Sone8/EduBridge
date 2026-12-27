@@ -8,7 +8,7 @@ If the email is missing, check your spam folder and confirm the invited address 
 
 ## Create a draft course
 
-1. Open **Create course**. Enter the title, course URL slug, and description. Choose a category and difficulty.
+1. Open **Create course**. Enter the title and description. Choose a category and difficulty.
 2. Add learning objectives, one per line, and optionally select a JPEG, PNG, or WebP course image up to 5 MB. Check the preview before saving.
 3. Save the draft. Open it from **My courses** to manage the course details, curriculum, and assessments. If the category list is empty, ask an administrator to create a category.
 

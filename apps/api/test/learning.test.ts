@@ -169,6 +169,7 @@ test(
         title: 'Text',
         format: 'TEXT',
         body: 'Read me',
+        previewable: true,
         position: 2,
       },
     });
@@ -330,6 +331,16 @@ test(
     assert.equal(
       (await call('GET', `${learning}/quizzes`, peer.access)).status,
       403,
+    );
+
+    const reportLesson = (id: string, reason: string) =>
+      call('POST', `${learning}/lessons/${id}/reports`, student.access, {
+        reason,
+      });
+    assert.equal((await reportLesson(video.id, 'Private video')).status, 403);
+    const previewReport = await ok(
+      await reportLesson(text.id, 'Review this preview.'),
+      201,
     );
 
     const enrollment = await ok(
@@ -506,14 +517,14 @@ test(
       /isCorrect|explanation|requestHash/,
     );
     assert.equal((await call('GET', attemptRoute, peer.access)).status, 404);
-    assert.equal(
-      (
-        await call('POST', quizBase, student.access, {
-          attemptKey: randomUUID(),
-        })
-      ).status,
-      409,
-    );
+    const assertRetakeBlocked = async (access: string) => {
+      assert.equal(
+        (await call('POST', quizBase, access, { attemptKey: randomUUID() }))
+          .status,
+        409,
+      );
+    };
+    await assertRetakeBlocked(student.access);
     const [single, multiple, boolean, manual] = quiz.questions;
     const responses = [
       { questionId: single.id, optionIds: [single.options[0].id] },
@@ -539,6 +550,7 @@ test(
       await call('PUT', submit, student.access, { responses }),
     );
     assert.equal(submitted.status, 'PENDING_GRADE');
+    await assertRetakeBlocked(student.access);
     assert.equal(submitted.percent, null);
     assert.equal(
       submitted.responses[0].question.explanation,
@@ -579,8 +591,14 @@ test(
       (await call('PUT', submit, student.access, { responses: [] })).status,
       409,
     );
+    await assertRetakeBlocked(student.access);
+    const replayStart = await ok(
+      await call('POST', quizBase, student.access, { attemptKey }),
+    );
+    assert.equal(replayStart.id, attempt.id);
+    assert.equal(replayStart.questions, null);
     const expired = await ok(
-      await call('POST', quizBase, student.access, {
+      await call('POST', quizBase, peer.access, {
         attemptKey: randomUUID(),
       }),
     );
@@ -591,14 +609,12 @@ test(
         expiresAt: new Date(Date.now() - 60000),
       },
     });
+    await assertRetakeBlocked(peer.access);
     assert.equal(
       (
-        await call(
-          'PUT',
-          `${quizBase}/${expired.id}/submission`,
-          student.access,
-          { responses },
-        )
+        await call('PUT', `${quizBase}/${expired.id}/submission`, peer.access, {
+          responses,
+        })
       ).status,
       410,
     );
@@ -806,6 +822,19 @@ test(
       403,
     );
 
+    const videoReport = await ok(
+      await reportLesson(video.id, 'Review this video.'),
+      201,
+    );
+    assert.equal(
+      (await ok(await reportLesson(video.id, 'Duplicate'), 201)).id,
+      videoReport.id,
+    );
+    assert.notEqual(videoReport.id, previewReport.id);
+    assert.equal(
+      (await reportLesson(randomUUID(), 'Missing lesson')).status,
+      404,
+    );
     const reportPath = `${learning}/reports`;
     const report = await ok(
       await call('POST', reportPath, student.access, {
@@ -830,6 +859,24 @@ test(
     );
     const openReports = await ok(
       await call('GET', '/admin/reports?status=open', admin.access),
+    );
+    const reportedVideo = openReports.items.find(
+      (item: { id: string }) => item.id === videoReport.id,
+    );
+    assert.deepEqual(reportedVideo.lesson, {
+      id: video.id,
+      title: video.title,
+    });
+    assert.equal(reportedVideo.reason, 'Review this video.');
+    assert.equal(
+      openReports.items.find((item: { id: string }) => item.id === report.id)
+        .lesson,
+      null,
+    );
+    await ok(
+      await call('PATCH', `/admin/reports/${videoReport.id}`, admin.access, {
+        reason: 'Checked the video.',
+      }),
     );
     assert.ok(
       openReports.items.some((item: { id: string }) => item.id === report.id),
@@ -888,7 +935,7 @@ test(
       await call('GET', `/me/courses/${course.id}/analytics`, student.access),
     );
     assert.equal(analytics.completionPercent, 100);
-    assert.equal(analytics.attempts, 2);
+    assert.equal(analytics.attempts, 1);
     assert.equal(analytics.meanBestQuizPercent, 75);
     assert.ok(analytics.secondsSpent >= 19);
     const instructorAnalytics = await ok(

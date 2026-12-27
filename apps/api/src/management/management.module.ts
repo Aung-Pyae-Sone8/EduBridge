@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Controller,
   Get,
   Header,
@@ -124,16 +125,39 @@ class ManagementService {
     };
   }
 
-  report(actor: Actor, courseId: string, reason: string) {
+  report(
+    actor: Actor,
+    courseId: string,
+    reason: string,
+    lessonId: string | null = null,
+  ) {
     return this.prisma.transaction(async (tx) => {
       await requireActiveActor(tx, actor);
       requirePublished(await lockCourse(tx, courseId, false));
+      if (lessonId) {
+        const lesson = await tx.lesson.findUnique({
+          where: { id_courseId: { id: lessonId, courseId } },
+          select: { previewable: true },
+        });
+        if (!lesson) throw new NotFoundException('Lesson not found');
+        if (!lesson.previewable) {
+          const enrollment = await tx.enrollment.findUnique({
+            where: {
+              studentId_courseId: { studentId: actor.userId, courseId },
+            },
+            select: { id: true },
+          });
+          if (!enrollment)
+            throw new ForbiddenException('Enrollment is required');
+        }
+      }
+      const target = { courseId, lessonId, reporterId: actor.userId };
       await tx.contentReport.createMany({
-        data: [{ courseId, reporterId: actor.userId, reason }],
+        data: [{ ...target, reason }],
         skipDuplicates: true,
       });
-      return tx.contentReport.findUniqueOrThrow({
-        where: { courseId_reporterId: { courseId, reporterId: actor.userId } },
+      return tx.contentReport.findFirstOrThrow({
+        where: target,
         select: { id: true },
       });
     });
@@ -157,6 +181,7 @@ class ManagementService {
             resolvedAt: true,
             resolution: true,
             course: { select: { id: true, title: true, status: true } },
+            lesson: { select: { id: true, title: true } },
             reporter: { select: { displayName: true } },
           },
         }),
@@ -233,6 +258,20 @@ class ManagementController {
     return this.management.report(actor, id, body.reason);
   }
 
+  @Post('courses/:id/lessons/:lessonId/reports')
+  @RequireRoles('STUDENT', 'INSTRUCTOR')
+  @ApiOperation({
+    summary: 'Report a preview or enrolled lesson for administrator review',
+  })
+  reportLesson(
+    @CurrentActor() actor: Actor,
+    @Param('id', uuid) id: string,
+    @Param('lessonId', uuid) lessonId: string,
+    @Body() body: ReasonDto,
+  ) {
+    return this.management.report(actor, id, body.reason, lessonId);
+  }
+
   @Get('admin/reports')
   @RequireRoles('ADMIN')
   @RequirePermissions(Permission.ModerateContent)
@@ -246,7 +285,7 @@ class ManagementController {
   @RequireRoles('ADMIN')
   @RequirePermissions(Permission.ModerateContent)
   @ApiOperation({
-    summary: 'Resolve a course report and record the moderation decision',
+    summary: 'Resolve a content report and record the moderation decision',
   })
   resolve(
     @CurrentActor() actor: Actor,

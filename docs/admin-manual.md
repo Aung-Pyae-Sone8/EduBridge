@@ -21,7 +21,7 @@ If an instructor cannot find the email or the code has expired, have them check 
 
 ## Moderate published courses and resolve reports
 
-1. Open **Reported content** and select **Open** in **Report status**. Read the reason, then follow the course link to its moderation page.
+1. Open **Reported content** and select **Open** in **Report status**. Read the reason. For a lesson report, expand the lesson title to review its content and resources. Follow the course link to open its moderation page.
 2. To take a published course out of the catalog and pause learner access, choose **Hide course** in **Course moderation**, give a reason, and confirm.
 3. When a moderated course is ready to return to the catalog, open it in **Course moderation**, choose **Restore course**, and confirm with a reason.
 4. Return to **Reported content** and select **Resolve report**. Record the outcome and confirm. Use **Resolved** to review closed reports and their resolutions.

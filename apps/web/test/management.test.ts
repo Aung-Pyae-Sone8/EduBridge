@@ -4,7 +4,7 @@ import { NextRequest } from 'next/server';
 import { api } from '../lib/api';
 import { backendRoute } from '../lib/backend-policy';
 import { dashboardLocation } from '../lib/dashboard-sections';
-import { resourceContentType } from '../lib/management';
+import { newCourseSlug, resourceContentType } from '../lib/management';
 import { DELETE, GET, POST } from '../app/api/platform/[...path]/route';
 
 const id = '0fce4465-725c-4794-8dc0-425eb095780d';
@@ -245,4 +245,14 @@ test('instructor media preserves content length and streams only allowed file ty
     resourceContentType(new File(['sample'], 'recording.MOV')),
     'video/quicktime',
   );
+});
+
+test('new course slugs support repeated, long and Myanmar titles', () => {
+  const first = newCourseSlug('Web Design');
+  assert.match(first, /^web-design-/);
+  assert.notEqual(first, newCourseSlug('Web Design'));
+  assert.match(newCourseSlug('မြန်မာစာ'), /^course-/);
+  const long = newCourseSlug('Design & Art '.repeat(13));
+  assert.ok(long.length <= 140);
+  assert.match(long, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 });

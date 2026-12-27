@@ -59,7 +59,7 @@ export function backendRoute(
   const submissions = `${owned}/assignments/${uuid}/submissions`;
   const management: Record<string, string> = {
     GET: `${owned}/(?:analytics|enrollments)|${lesson}(?:/resources/${uuid}/download)?|admin/${course}/lessons/${uuid}(?:/resources/${uuid}/download)?|${assessment}|${owned}/quizzes/${uuid}(?:/attempts(?:/${uuid})?)?|${submissions}(?:/${uuid}/download)?|admin/(?:reports|analytics/overview)`,
-    POST: `instructor/courses|${owned}/(?:submit|publish|unpublish|archive|sections|sections/${uuid}/lessons)|${lesson}/resources|${assessment}|admin/${course}/(?:hide|restore)|admin/(?:users/instructors|categories)|${course}/reports`,
+    POST: `instructor/courses|${owned}/(?:submit|publish|unpublish|archive|sections|sections/${uuid}/lessons)|${lesson}/resources|${assessment}|admin/${course}/(?:hide|restore)|admin/(?:users/instructors|categories)|${course}(?:/lessons/${uuid})?/reports`,
     PATCH: `${owned}|${owned}/sections/${uuid}|${lesson}|admin/(?:users/${uuid}/status|categories/${uuid}|reports/${uuid})`,
     PUT: `${owned}/sections/(?:order|${uuid}/lessons/order)|${assessment}/${uuid}|${submissions}/${uuid}/grade|${owned}/quizzes/${uuid}/attempts/${uuid}/grade`,
     DELETE: `${owned}/sections/${uuid}|${lesson}(?:/resources/${uuid})?|${assessment}/${uuid}|admin/categories/${uuid}`,

@@ -20,6 +20,7 @@ import { dateLabel } from '@/lib/student';
 import {
   attachResource,
   authorCourse,
+  newCourseSlug,
   instructorPage,
   useManagementChange,
   useCategoryOptions,
@@ -52,10 +53,6 @@ const titleInput = z.object({ title });
 const courseInput = z.object({
   title,
   summary: z.string().trim().min(1).max(4000),
-  slug: z
-    .string()
-    .max(140)
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   level: z.enum(courseLevels),
   categoryId: z.uuidv4(),
   objectives: z.array(z.string().min(1).max(300)).max(20),
@@ -99,7 +96,9 @@ export function CourseForm({
                 save.mutate({
                   path: endpoint,
                   method: course ? 'PATCH' : 'POST',
-                  data,
+                  data: course
+                    ? data
+                    : { ...data, slug: newCourseSlug(data.title) },
                 })
               }
               action={course ? 'Save course' : 'Create draft'}
@@ -115,17 +114,6 @@ export function CourseForm({
                   className={inputClass}
                   defaultValue={course?.title}
                   maxLength={180}
-                  required
-                />
-              </Field>
-              <Field label="Course URL slug">
-                <input
-                  name="slug"
-                  className={inputClass}
-                  defaultValue={course?.slug}
-                  readOnly={Boolean(course?.publishedAt)}
-                  placeholder="digital-skills"
-                  maxLength={140}
                   required
                 />
               </Field>

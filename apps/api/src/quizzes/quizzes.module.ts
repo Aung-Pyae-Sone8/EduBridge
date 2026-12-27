@@ -64,7 +64,11 @@ class StudentQuizController {
   @Header('Cache-Control', 'no-store')
   @ApiOperation({
     summary:
-      'Start or resume an attempt with a fixed question order and server deadline',
+      'Start or resume the single timed attempt allowed per student and quiz',
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'This quiz already has an attempt with another key',
   })
   @ApiResponse({ status: 410, description: 'This attempt key has expired' })
   start(

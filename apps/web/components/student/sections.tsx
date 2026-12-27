@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
+import { CertificateCard } from './certificate';
 import { Button } from '@/components/ui/button';
 import { Pagination } from '@/components/ui/navigation';
 import { CardSkeletons, EmptyState, ErrorState } from '@/components/ui/states';
@@ -122,26 +123,6 @@ export function ActivityOverview({ viewerId }: { viewerId: string }) {
         </Rows>
       </Panel>
     </div>
-  );
-}
-
-function CertificateCard({ certificate }: { certificate: Certificate }) {
-  return (
-    <article className="rounded-xl border bg-card p-6 print:break-inside-avoid">
-      <p className="text-sm text-muted-foreground">
-        EduBridge Myanmar · Certificate of completion
-      </p>
-      <h2 className="my-2 text-2xl font-bold">
-        {certificate.issuedCourseTitle}
-      </h2>
-      <p>{certificate.issuedName}</p>
-      <p className="mt-3 text-sm text-muted-foreground">
-        Issued {dateLabel(certificate.issuedAt)}
-      </p>
-      <p className="break-all text-xs text-muted-foreground">
-        Reference {certificate.reference}
-      </p>
-    </article>
   );
 }
 

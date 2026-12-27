@@ -212,13 +212,12 @@ export class QuizzesService {
         };
       if (
         await tx.quizAttempt.findFirst({
-          where: { enrollmentId, quizId, status: 'IN_PROGRESS' },
+          where: { enrollmentId, quizId },
           select: { id: true },
         })
       ) {
-        throw new ConflictException(
-          'An attempt is already in progress; reuse its start key',
-        );
+        // Commit any expiry recorded above before rejecting a new start key.
+        return null;
       }
       const rows = await tx.question.findMany({
         where: { quizId },
@@ -259,6 +258,8 @@ export class QuizzesService {
       });
       return { ...summary(attempt, quiz.passPercent), questions: presentation };
     });
+    if (!result)
+      throw new ConflictException('Only one attempt is allowed per quiz');
     if (result.status === 'EXPIRED')
       throw new GoneException('Quiz attempt expired');
     return result;

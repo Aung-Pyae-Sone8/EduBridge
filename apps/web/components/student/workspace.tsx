@@ -3,6 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { ReportContent } from '@/components/management/report-content';
+import { CertificateCard } from './certificate';
 import { Button } from '@/components/ui/button';
 import { CardSkeletons, EmptyState } from '@/components/ui/states';
 import { api, errorMessage, statusOf } from '@/lib/api';
@@ -305,6 +307,11 @@ function LessonStudy({
                 ? 'Saving…'
                 : 'Mark lesson complete'}
           </Button>
+          <ReportContent
+            viewerId={viewerId}
+            courseId={course.id}
+            lessonId={lesson.id}
+          />
           {saveError && (
             <p role="status" className="text-sm text-muted-foreground">
               {saveError}
@@ -497,18 +504,23 @@ function CourseHome({
       />
       {enrollment.completion.completed && (
         <Panel title="Course certificate">
-          <p className="mb-4 text-sm text-muted-foreground">
-            Complete all lessons and pass any required quizzes to earn your
-            certificate.
-          </p>
           {claim.isSuccess ? (
-            <Button asChild>
-              <Link href="/student/certificates">View your certificates</Link>
-            </Button>
+            <>
+              <CertificateCard certificate={claim.data} />
+              <Button variant="ghost" asChild>
+                <Link href="/student/certificates">View all certificates</Link>
+              </Button>
+            </>
           ) : (
-            <Button onClick={() => claim.mutate()} disabled={claim.isPending}>
-              {claim.isPending ? 'Claiming…' : 'Claim certificate'}
-            </Button>
+            <>
+              <p className="mb-4 text-sm text-muted-foreground">
+                Complete all lessons and pass any required quizzes to earn your
+                certificate.
+              </p>
+              <Button onClick={() => claim.mutate()} disabled={claim.isPending}>
+                {claim.isPending ? 'Claiming…' : 'Claim certificate'}
+              </Button>
+            </>
           )}
           {claim.isError && (
             <p role="alert" className="mt-3 text-sm text-destructive">
