@@ -489,16 +489,16 @@ model Assignment {
   courseId          String                 @db.Uuid
   title             String                 @db.VarChar(180)
   prompt            String
-  dueAt             DateTime               @db.Timestamptz(3)
+  dueAt             DateTime?              @db.Timestamptz(3) @ignore
   allowFile         Boolean                @default(true)
   allowText         Boolean                @default(false)
-  allowResubmission Boolean                @default(true)
+  allowResubmission Boolean                @default(true) @ignore
   course            Course                 @relation(fields: [courseId], references: [id], onDelete: Restrict)
   submissions       AssignmentSubmission[]
   uploads           MediaAsset[]
 
   @@unique([id, courseId])
-  @@index([courseId, dueAt, id])
+  @@index([courseId, title, id])
 }
 
 model AssignmentSubmission {
@@ -564,7 +564,7 @@ model Notification {
   id        String    @id @default(uuid()) @db.Uuid
   userId    String    @db.Uuid
   kind      String    @db.VarChar(60)
-  message   String    @db.VarChar(240)
+  message   String    @db.VarChar(1000)
   createdAt DateTime  @default(now()) @db.Timestamptz(3)
   readAt    DateTime? @db.Timestamptz(3)
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -631,6 +631,7 @@ model ContentReport {
   resolvedAt   DateTime? @db.Timestamptz(3)
   resolvedById String?   @db.Uuid
   resolution   String?   @db.VarChar(500)
+  reporterNotified Boolean @default(false)
   course       Course    @relation(fields: [courseId], references: [id], onDelete: Restrict)
   lesson       Lesson?   @relation(fields: [lessonId, courseId], references: [id, courseId], onDelete: Restrict)
   reporter     User      @relation("FiledReports", fields: [reporterId], references: [id], onDelete: Restrict)

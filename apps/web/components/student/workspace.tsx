@@ -16,7 +16,6 @@ import type {
 } from '@/lib/contracts';
 import {
   courseApi,
-  dateLabel,
   learningPath,
   lessonPath,
   type Activity,
@@ -410,8 +409,8 @@ function CourseTasks({
                       {item.title}
                     </Link>
                     <p className="text-sm text-muted-foreground">
-                      {'dueAt' in item
-                        ? `Due ${dateLabel(item.dueAt)}`
+                      {'allowText' in item
+                        ? 'Required for certificate'
                         : `${item.required ? 'Required · ' : ''}${Math.ceil(item.timeLimitSeconds / 60)} min · Pass at ${item.passPercent}%`}
                     </p>
                   </li>
@@ -466,6 +465,7 @@ function CourseHome({
     viewerId,
     `${courseApi(course.id)}/resume`,
   );
+  const pending = enrollment.pendingAssignments ?? 0;
   const claim = useMutation({
     mutationFn: () =>
       api<Certificate>(`${courseApi(course.id)}/certificate`, {
@@ -514,10 +514,14 @@ function CourseHome({
           ) : (
             <>
               <p className="mb-4 text-sm text-muted-foreground">
-                Complete all lessons and pass any required quizzes to earn your
-                certificate.
+                {pending
+                  ? `Submit ${pending === 1 ? 'the remaining assignment' : 'the remaining ' + pending + ' assignments'} before claiming your certificate. You don’t need to wait for grading.`
+                  : 'Complete every lesson and pass all required quizzes to earn your certificate.'}
               </p>
-              <Button onClick={() => claim.mutate()} disabled={claim.isPending}>
+              <Button
+                onClick={() => claim.mutate()}
+                disabled={claim.isPending || pending > 0}
+              >
                 {claim.isPending ? 'Claiming…' : 'Claim certificate'}
               </Button>
             </>

@@ -19,6 +19,7 @@ import { card } from '../courses/courses.service.js';
 import {
   learningEnrollment,
   scopedLesson,
+  pendingAssignmentCount,
 } from '../learning/learning-access.js';
 import { PrismaService } from '../database/prisma.service.js';
 
@@ -123,6 +124,11 @@ export class EnrollmentsService {
         if (!enrollment) throw new NotFoundException('Enrollment not found');
         return {
           ...enrollment,
+          pendingAssignments: await pendingAssignmentCount(
+            tx,
+            courseId,
+            enrollment.id,
+          ),
           completion: await this.completion(tx, courseId, enrollment.id),
         };
       },

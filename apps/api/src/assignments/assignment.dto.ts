@@ -3,7 +3,6 @@ import { Transform } from 'class-transformer';
 import {
   IsBoolean,
   IsInt,
-  IsISO8601,
   IsString,
   IsUUID,
   Length,
@@ -23,11 +22,6 @@ export class AssignmentDto extends TitleDto {
   @Matches(plain)
   prompt!: string;
 
-  @ApiProperty({ format: 'date-time' })
-  @IsISO8601({ strict: true, strictSeparator: true })
-  @Matches(/T.*(?:Z|[+-]\d{2}:\d{2})$/)
-  dueAt!: string;
-
   @ApiPropertyOptional({ default: true })
   @ValidateIf(present)
   @IsBoolean()
@@ -37,15 +31,10 @@ export class AssignmentDto extends TitleDto {
   @ValidateIf(present)
   @IsBoolean()
   allowText?: boolean;
-
-  @ApiPropertyOptional({ default: true })
-  @ValidateIf(present)
-  @IsBoolean()
-  allowResubmission?: boolean;
 }
 
 export class SubmissionDto {
-  @ApiProperty({ description: 'Current revision, or 0 for a first submission' })
+  @ApiProperty({ description: 'Use 0 for the only allowed submission' })
   @IsInt()
   @Min(0)
   @Max(2147483646)

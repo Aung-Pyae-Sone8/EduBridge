@@ -29,7 +29,7 @@ function AssignmentForm({
   const [mode, setMode] = useState<'text' | 'file'>(
     assignment.allowText ? 'text' : 'file',
   );
-  const [text, setText] = useState(assignment.submission?.text ?? '');
+  const [text, setText] = useState('');
   const [file, setFile] = useState<File>();
   const [validation, setValidation] = useState('');
   const [uploaded, setUploaded] = useState<{ file: File; id: string }>();
@@ -60,7 +60,7 @@ function AssignmentForm({
           method: 'PUT',
           data: {
             ...payload,
-            expectedRevision: assignment.submission?.revision ?? 0,
+            expectedRevision: 0,
           },
         },
       );
@@ -149,12 +149,11 @@ function AssignmentForm({
           Your assignment was submitted.
         </p>
       )}
-      <Button type="submit" disabled={submit.isPending}>
-        {submit.isPending
-          ? 'Submitting…'
-          : assignment.submission
-            ? 'Replace submission'
-            : 'Submit assignment'}
+      <p className="text-sm font-medium">
+        You can submit only once. Check your work before submitting.
+      </p>
+      <Button type="submit" disabled={submit.isPending || submit.isSuccess}>
+        {submit.isPending ? 'Submitting…' : 'Submit assignment'}
       </Button>
     </form>
   );
@@ -176,7 +175,6 @@ export function AssignmentWork({
     <QueryContent query={assignment}>
       {(data) => {
         const { submission } = data;
-        const closed = Date.parse(data.dueAt) <= Date.now();
         return (
           <Panel title={data.title}>
             <Link
@@ -185,18 +183,14 @@ export function AssignmentWork({
             >
               Back to course assessments
             </Link>
-            <p className="my-3 text-sm text-muted-foreground">
-              Due {dateLabel(data.dueAt)}
-            </p>
-            <p className="whitespace-pre-wrap break-words leading-relaxed">
+            <p className="mt-3 whitespace-pre-wrap break-words leading-relaxed">
               {data.prompt}
             </p>
             {submission && (
               <section className="mt-4 space-y-2 rounded-lg border bg-background p-4">
                 <h3 className="font-bold">Your submission</h3>
                 <p className="text-sm text-muted-foreground">
-                  Submitted {dateLabel(submission.submittedAt)} · Revision{' '}
-                  {submission.revision}
+                  Submitted {dateLabel(submission.submittedAt)}
                 </p>
                 {submission.text && (
                   <p className="whitespace-pre-wrap break-words text-sm">
@@ -226,17 +220,7 @@ export function AssignmentWork({
                 )}
               </section>
             )}
-            {closed ||
-            submission?.gradedAt ||
-            (submission && !data.allowResubmission) ? (
-              <p className="mt-4 text-sm text-muted-foreground">
-                {closed
-                  ? 'The submission deadline has passed.'
-                  : submission?.gradedAt
-                    ? 'This submission has been graded.'
-                    : 'This assignment accepts one submission.'}
-              </p>
-            ) : (
+            {!submission && (
               <AssignmentForm
                 assignment={data}
                 endpoint={endpoint}
@@ -246,6 +230,9 @@ export function AssignmentWork({
                     ['student-course', viewerId, endpoint, undefined],
                     { ...data, submission: result },
                   );
+                  void cache.invalidateQueries({
+                    queryKey: ['enrollment', viewerId, courseId],
+                  });
                   void cache.invalidateQueries({
                     queryKey: ['student-dashboard', viewerId],
                   });

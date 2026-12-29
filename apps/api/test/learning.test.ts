@@ -254,14 +254,12 @@ test(
       ).status,
       404,
     );
-    const dueAt = new Date(Date.now() + 86_400_000).toISOString();
     for (const [kind, input] of [
       ['quizzes', quizInput],
       [
         'assignments',
         {
           title: 'Temporary assignment',
-          dueAt,
           prompt: 'Write a summary',
           allowText: true,
         },
@@ -295,7 +293,6 @@ test(
       await call('POST', `${authored}/assignments`, instructor.access, {
         title: 'Project',
         prompt: 'Submit your project',
-        dueAt,
         allowFile: true,
         allowText: true,
       }),
@@ -305,7 +302,6 @@ test(
       await call('POST', `${authored}/assignments`, instructor.access, {
         title: 'Another project',
         prompt: 'Submit your project',
-        dueAt,
         allowText: true,
       }),
       201,
@@ -434,7 +430,7 @@ test(
       ),
     );
     assert.ok(
-      dashboard.deadlines.some(
+      dashboard.pendingAssignments.some(
         (item: { id: string }) => item.id === assignment.id,
       ),
     );
@@ -637,24 +633,8 @@ test(
       ).status,
       400,
     );
-    const first = await ok(
-      await call('PUT', `${work}/submission`, student.access, {
-        expectedRevision: 0,
-        text: 'Draft',
-      }),
-    );
-    assert.equal(first.revision, 1);
     assert.equal(
-      (await ok(await call('GET', work, peer.access))).submission,
-      null,
-    );
-    assert.equal(
-      (
-        await call('PUT', `${work}/submission`, student.access, {
-          expectedRevision: 0,
-          text: 'Stale',
-        })
-      ).status,
+      (await call('POST', `${learning}/certificate`, student.access)).status,
       409,
     );
     const pdf = Buffer.from('%PDF-1.7\nassignment\n%%EOF\n');
@@ -689,14 +669,44 @@ test(
       ).status,
       404,
     );
-    const second = await ok(
-      await call('PUT', `${work}/submission`, student.access, {
-        expectedRevision: 1,
-        assetId: file.id,
-      }),
+    const submissions = await Promise.all(
+      [0, 1].map(() =>
+        call('PUT', `${work}/submission`, student.access, {
+          expectedRevision: 0,
+          assetId: file.id,
+        }),
+      ),
     );
-    assert.equal(second.revision, 2);
-    assert.equal(second.text, null);
+    assert.deepEqual(submissions.map((r) => r.status).sort(), [200, 409]);
+    const first = await ok(submissions.find((r) => r.ok)!);
+    assert.equal(first.revision, 1);
+    assert.equal(first.asset.id, file.id);
+    assert.equal(
+      (await ok(await call('GET', work, peer.access))).submission,
+      null,
+    );
+    assert.equal(
+      (
+        await call('PUT', `${work}/submission`, student.access, {
+          expectedRevision: 1,
+          text: 'Replacement',
+        })
+      ).status,
+      409,
+    );
+    assert.equal(
+      (
+        await fetch(`${base}${work}/uploads?fileName=again.pdf`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${student.access}`,
+            'Content-Type': 'application/pdf',
+          },
+          body: new Uint8Array(pdf),
+        })
+      ).status,
+      409,
+    );
     assert.equal(
       (await call('GET', `${work}/submission/download`, peer.access)).status,
       404,
@@ -710,7 +720,7 @@ test(
       await call('GET', `${instructorWork}/download`, instructor.access),
     );
     const grade = {
-      expectedRevision: 2,
+      expectedRevision: 1,
       gradePercent: 90,
       feedback: 'Well done',
     };
@@ -718,7 +728,7 @@ test(
       (
         await call('PUT', `${instructorWork}/grade`, instructor.access, {
           ...grade,
-          expectedRevision: 1,
+          expectedRevision: 2,
         })
       ).status,
       409,
@@ -733,27 +743,28 @@ test(
     assert.equal(
       (
         await call('PUT', `${work}/submission`, student.access, {
-          expectedRevision: 2,
+          expectedRevision: 1,
           text: 'Too late',
         })
       ).status,
       409,
     );
-    await prisma.assignment.update({
-      where: { id: otherAssignment.id },
-      data: { dueAt: new Date(Date.now() - 60000) },
-    });
+    const courseEnrollment = async () =>
+      ok(await call('GET', `${learning}/enrollment`, student.access));
+    assert.equal((await courseEnrollment()).pendingAssignments, 1);
     assert.equal(
-      (
-        await call(
-          'PUT',
-          `${learning}/assignments/${otherAssignment.id}/submission`,
-          student.access,
-          { expectedRevision: 0, text: 'Late submission' },
-        )
-      ).status,
+      (await call('POST', `${learning}/certificate`, student.access)).status,
       409,
     );
+    await ok(
+      await call(
+        'PUT',
+        `${learning}/assignments/${otherAssignment.id}/submission`,
+        student.access,
+        { expectedRevision: 0, text: 'Final project' },
+      ),
+    );
+    assert.equal((await courseEnrollment()).pendingAssignments, 0);
 
     const certificate = await ok(
       await call('POST', `${learning}/certificate`, student.access),
@@ -785,6 +796,11 @@ test(
       notifications.items.map((item: { kind: string }) => item.kind).sort(),
       ['ASSIGNMENT_GRADED', 'QUIZ_GRADED'],
     );
+    const unreadCount = async (access: string) =>
+      (await ok(await call('GET', '/me/notifications?limit=1', access)))
+        .unreadCount;
+    assert.equal(await unreadCount(student.access), 2);
+    assert.equal(await unreadCount(peer.access), 0);
     const notificationRoute = `/me/notifications/${notifications.items[0].id}/read`;
     assert.equal(
       (await call('PATCH', notificationRoute, peer.access)).status,
@@ -798,6 +814,15 @@ test(
       (await ok(await call('PATCH', notificationRoute, student.access))).readAt,
       marked.readAt,
     );
+    assert.equal(await unreadCount(student.access), 1);
+    await ok(
+      await call(
+        'PATCH',
+        `/me/notifications/${notifications.items[1].id}/read`,
+        student.access,
+      ),
+    );
+    assert.equal(await unreadCount(student.access), 0);
     const scores = await ok(
       await call('GET', '/me/learning-dashboard', student.access),
     );
@@ -876,6 +901,7 @@ test(
     await ok(
       await call('PATCH', `/admin/reports/${videoReport.id}`, admin.access, {
         reason: 'Checked the video.',
+        notifyReporter: true,
       }),
     );
     assert.ok(
@@ -898,10 +924,53 @@ test(
       (
         await call('PATCH', `/admin/reports/${report.id}`, admin.access, {
           reason: 'Duplicate resolution',
+          notifyReporter: true,
         })
       ).status,
       409,
     );
+    const studentInbox = await ok(
+      await call('GET', '/me/notifications', student.access),
+    );
+    assert.equal(studentInbox.unreadCount, 1);
+    assert.equal(studentInbox.items[0].kind, 'REPORT_RESPONSE');
+    assert.equal(
+      studentInbox.items[0].message,
+      `Admin reply to your report on “${course.title} — ${video.title}”\nChecked the video.`,
+    );
+    assert.equal(await unreadCount(peer.access), 0);
+
+    const instructorReport = await ok(
+      await call('POST', reportPath, stranger.access, {
+        reason: 'Review the introduction.',
+      }),
+      201,
+    );
+    const reply = 'A'.repeat(500);
+    const replyPath = `/admin/reports/${instructorReport.id}`;
+    const replies = await Promise.all(
+      [1, 2].map(() =>
+        call('PATCH', replyPath, admin.access, {
+          reason: reply,
+          notifyReporter: true,
+        }),
+      ),
+    );
+    assert.deepEqual(replies.map((r) => r.status).sort(), [200, 409]);
+    const inbox = await ok(
+      await call('GET', '/me/notifications', stranger.access),
+    );
+    assert.equal(inbox.unreadCount, 1);
+    assert.equal(inbox.items.length, 1);
+    assert.equal(
+      inbox.items[0].message,
+      `Admin reply to your report on “${course.title}”\n${reply}`,
+    );
+    const readReply = `/me/notifications/${inbox.items[0].id}/read`;
+    assert.equal((await call('PATCH', readReply, student.access)).status, 404);
+    await ok(await call('PATCH', readReply, stranger.access));
+    assert.equal(await unreadCount(stranger.access), 0);
+    assert.equal(await unreadCount(student.access), 1);
     const resolvedReports = await ok(
       await call('GET', '/admin/reports?status=resolved', admin.access),
     );
@@ -957,5 +1026,30 @@ test(
       403,
     );
     await ok(await call('GET', '/admin/analytics/learning', admin.access));
+
+    // A course without assignments needs no submissions.
+    const courseId = suggestedCourse.id;
+    const standalone = await prisma.courseSection.create({
+      data: { courseId, title: 'Introduction', position: 1 },
+    });
+    const lesson = await prisma.lesson.create({
+      data: {
+        courseId,
+        sectionId: standalone.id,
+        title: 'Welcome',
+        body: 'Welcome',
+        position: 1,
+      },
+    });
+    const baseCourse = `/courses/${courseId}`;
+    await ok(await call('POST', `${baseCourse}/enrollment`, peer.access));
+    await ok(
+      await call(
+        'PUT',
+        `${baseCourse}/lessons/${lesson.id}/completion`,
+        peer.access,
+      ),
+    );
+    await ok(await call('POST', `${baseCourse}/certificate`, peer.access), 201);
   },
 );

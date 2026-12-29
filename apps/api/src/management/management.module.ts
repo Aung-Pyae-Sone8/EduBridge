@@ -20,7 +20,7 @@ import {
   ApiPropertyOptional,
   ApiTags,
 } from '@nestjs/swagger';
-import { IsIn, ValidateIf } from 'class-validator';
+import { IsBoolean, IsIn, ValidateIf } from 'class-validator';
 import {
   CurrentActor,
   Permission,
@@ -39,6 +39,17 @@ import { ReasonDto, uuid } from '../courses/course.dto.js';
 import { DatabaseModule } from '../database/database.module.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { ownedCourse } from '../learning/learning-access.js';
+
+class ResolveReportDto extends ReasonDto {
+  @ApiPropertyOptional({
+    default: false,
+    description:
+      'Send the resolution to the reporter as an in-app notification',
+  })
+  @ValidateIf((_, value) => value !== undefined)
+  @IsBoolean()
+  notifyReporter?: boolean;
+}
 
 class ReportQuery extends PaginationQueryDto {
   @ApiPropertyOptional({ enum: ['open', 'resolved'] })
@@ -180,6 +191,7 @@ class ManagementService {
             createdAt: true,
             resolvedAt: true,
             resolution: true,
+            reporterNotified: true,
             course: { select: { id: true, title: true, status: true } },
             lesson: { select: { id: true, title: true } },
             reporter: { select: { displayName: true } },
@@ -192,7 +204,11 @@ class ManagementService {
     return paginated(items, total, query);
   }
 
-  resolve(actor: Actor, id: string, resolution: string) {
+  resolve(
+    actor: Actor,
+    id: string,
+    { reason: resolution, notifyReporter = false }: ResolveReportDto,
+  ) {
     return this.prisma.transaction(async (tx) => {
       await requireActiveActor(tx, actor);
       const changed = await tx.contentReport.updateMany({
@@ -201,9 +217,33 @@ class ManagementService {
           resolvedAt: new Date(),
           resolvedById: actor.userId,
           resolution,
+          reporterNotified: notifyReporter,
         },
       });
-      if (changed.count) return { id };
+      if (changed.count) {
+        if (notifyReporter) {
+          const report = await tx.contentReport.findUniqueOrThrow({
+            where: { id },
+            select: {
+              reporterId: true,
+              course: { select: { title: true } },
+              lesson: { select: { title: true } },
+            },
+          });
+          const target = report.lesson
+            ? `${report.course.title} — ${report.lesson.title}`
+            : report.course.title;
+          await tx.notification.create({
+            data: {
+              userId: report.reporterId,
+              kind: 'REPORT_RESPONSE',
+              message: `Admin reply to your report on “${target}”
+${resolution}`,
+            },
+          });
+        }
+        return { id };
+      }
       if (!(await tx.contentReport.count({ where: { id } })))
         throw new NotFoundException('Report not found');
       throw new ConflictException('Report has already been resolved');
@@ -285,14 +325,14 @@ class ManagementController {
   @RequireRoles('ADMIN')
   @RequirePermissions(Permission.ModerateContent)
   @ApiOperation({
-    summary: 'Resolve a content report and record the moderation decision',
+    summary: 'Resolve a content report privately or send the reporter a reply',
   })
   resolve(
     @CurrentActor() actor: Actor,
     @Param('id', uuid) id: string,
-    @Body() body: ReasonDto,
+    @Body() body: ResolveReportDto,
   ) {
-    return this.management.resolve(actor, id, body.reason);
+    return this.management.resolve(actor, id, body);
   }
 }
 

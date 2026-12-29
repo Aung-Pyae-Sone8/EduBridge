@@ -53,16 +53,16 @@ Role and ownership rules are defined in [requirements](requirements.md). Course 
 
 ## UC-06 · Submit and grade an assignment
 
-- **Trigger and preconditions** — An enrolled student opens an assignment in a visible course. Its deadline is displayed.
-- **Main flow** — The student selects a PDF and uploads it to private storage. Finalization checks file validity, ownership, enrollment and server deadline, then records the submission. The course owner reviews the file and publishes a score and feedback. The student views the published result.
-- **Alternatives** — Failed or invalid uploads leave any existing submission intact. An ungraded submission can be replaced before the deadline. If grading and replacement race, the first successful committed update governs the outcome. Late or already graded replacements are rejected.
+- **Trigger and preconditions** — An enrolled student opens an assignment in a visible course.
+- **Main flow** — The student selects a PDF and uploads it to private storage. Finalization checks file validity, ownership and enrollment, then records the submission. The course owner reviews the file and publishes a score and feedback. The student views the published result.
+- **Alternatives** — Failed or invalid uploads do not count as submissions. Only the first successful submission is accepted. Concurrent or later submissions cannot replace it.
 - **Outcome** — One current submission and its published feedback are accessible to the student and course owner.
 
 ## UC-07 · Claim a completion certificate
 
 - **Trigger and preconditions** — A student requests a certificate for an enrollment.
-- **Main flow** — For a visible course, the API checks all lesson completions and every required quiz's passing-attempt status. It issues or retrieves the unique certificate. The student opens the print view.
-- **Alternatives** — If requirements are incomplete, show remaining lessons or required quizzes. Concurrent requests return the same certificate. A hidden course blocks new issuance, while an existing certificate remains accessible to an enabled holder.
+- **Main flow** — For a visible course, the API checks all lesson completions, all assignment submissions and every required quiz's passing-attempt status. It issues or retrieves the unique certificate. The student opens the print view.
+- **Alternatives** — If requirements are incomplete, show remaining lessons, assignments or required quizzes. Concurrent requests return the same certificate. A hidden course blocks new issuance, while an existing certificate remains accessible to an enabled holder.
 - **Outcome** — The certificate records the issued name, course title, date and reference.
 
 ## UC-08 · Review learning analytics
@@ -98,7 +98,7 @@ Role and ownership rules are defined in [requirements](requirements.md). Course 
 | Workflow | State transitions |
 | --- | --- |
 | Course delivery | Draft → published and visible → optionally hidden → restored. Enrollment, lesson and assessment history persists through visibility changes. |
-| Learning and certification | Enrolled → lesson completion recorded → required quizzes passed → certificate eligible → certificate issued on claim. |
-| Assignment review | No submission → submitted before deadline → optionally replaced while ungraded → grade published. |
+| Learning and certification | Enrolled → lesson completion recorded → required quizzes passed → all assignments submitted → certificate eligible → certificate issued on claim. |
+| Assignment review | No submission → submitted → grade published. |
 | Offline reconciliation | Downloading → available → offline completion pending → confirmed or rejected after reconnect. Transient failures remain pending. |
 | Personalized discovery | Eligible candidates → ranked with profile signals or popularity fallback → eligibility recheck → course summary → enrollment. |

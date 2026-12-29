@@ -139,6 +139,7 @@ export function StudentRecords({
   const key = [kind, viewerId];
   const query = useQuery({
     queryKey: [...key, page],
+    refetchInterval: notifications ? 60_000 : false,
     queryFn: ({ signal }) =>
       api<Page<Notification | Certificate>>(`/me/${kind}`, {
         signal,
@@ -177,8 +178,8 @@ export function StudentRecords({
             }
             description={
               notifications
-                ? 'Quiz results and assignment grades will appear here.'
-                : 'Finish a course and pass its required quizzes, then claim your certificate from the learning workspace.'
+                ? 'Replies to your reports and other updates will appear here.'
+                : 'Complete all lessons, pass required quizzes and submit all assignments, then claim your certificate from the course overview.'
             }
           />
         ) : (
@@ -193,8 +194,10 @@ export function StudentRecords({
                   key={item.id}
                   className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-4"
                 >
-                  <div>
-                    <p className={item.readAt ? '' : 'font-bold'}>
+                  <div className="min-w-0 flex-1 basis-64">
+                    <p
+                      className={`whitespace-pre-wrap wrap-anywhere ${item.readAt ? '' : 'font-bold'}`}
+                    >
                       {item.message}
                     </p>
                     <p className="mt-1 text-sm text-muted-foreground">

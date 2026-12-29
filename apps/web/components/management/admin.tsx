@@ -603,23 +603,49 @@ export function Reports({ viewerId }: { viewerId: string }) {
                       </p>
                       {report.resolvedAt ? (
                         <p className="whitespace-pre-wrap break-words text-sm">
-                          Resolution: {report.resolution}
+                          {report.reporterNotified
+                            ? 'Reply sent'
+                            : 'Private resolution'}
+                          : {report.resolution}
                         </p>
                       ) : (
-                        <Confirm
-                          label="Resolve report"
-                          reason
-                          description="Close the report and record the resolution. Use Course moderation to change visibility."
-                          submit={async (reason) => {
-                            await change.mutateAsync({
-                              path: `${path}/${report.id}`,
-                              method: 'PATCH',
-                              data: { reason },
-                            });
-                            if (page > 1 && data.items.length === 1)
-                              setPage(page - 1);
-                          }}
-                        />
+                        <div className="flex flex-wrap gap-2">
+                          {[true, false].map((notifyReporter) => (
+                            <Confirm
+                              key={notifyReporter ? 'reply' : 'private'}
+                              label={
+                                notifyReporter
+                                  ? 'Reply and resolve'
+                                  : 'Resolve privately'
+                              }
+                              reason
+                              reasonLabel={
+                                notifyReporter
+                                  ? 'Response to reporter'
+                                  : 'Private resolution'
+                              }
+                              confirmLabel={
+                                notifyReporter
+                                  ? 'Send reply and resolve'
+                                  : 'Resolve privately'
+                              }
+                              description={
+                                notifyReporter
+                                  ? `This will close the report and send your reply to ${report.reporter.displayName} in Notifications.`
+                                  : 'Close the report with an internal note. The reporter will not receive this note.'
+                              }
+                              submit={async (reason) => {
+                                await change.mutateAsync({
+                                  path: `${path}/${report.id}`,
+                                  method: 'PATCH',
+                                  data: { reason, notifyReporter },
+                                });
+                                if (page > 1 && data.items.length === 1)
+                                  setPage(page - 1);
+                              }}
+                            />
+                          ))}
+                        </div>
                       )}
                     </li>
                   ))}

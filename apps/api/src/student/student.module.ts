@@ -27,7 +27,10 @@ import { published } from '../courses/course-access.js';
 import { card } from '../courses/courses.service.js';
 import { DatabaseModule } from '../database/database.module.js';
 import { PrismaService } from '../database/prisma.service.js';
-import { learningEnrollment } from '../learning/learning-access.js';
+import {
+  learningEnrollment,
+  pendingAssignmentCount,
+} from '../learning/learning-access.js';
 
 const notification = {
   id: true,
@@ -44,7 +47,7 @@ class StudentService {
   dashboard(studentId: string) {
     return this.prisma.transaction(async (tx) => {
       const enrollment = { studentId, course: published };
-      const [recent, activity, deadlines, scores, suggested] =
+      const [recent, activity, pendingAssignments, scores, suggested] =
         await Promise.all([
           tx.lessonActivity.findMany({
             where: { enrollment },
@@ -66,17 +69,15 @@ class StudentService {
           }),
           tx.assignment.findMany({
             where: {
-              dueAt: { gt: new Date() },
               course: { ...published, enrollments: { some: { studentId } } },
               submissions: { none: { enrollment: { studentId } } },
             },
-            orderBy: [{ dueAt: 'asc' }, { id: 'asc' }],
+            orderBy: [{ title: 'asc' }, { id: 'asc' }],
             take: 6,
             select: {
               id: true,
               courseId: true,
               title: true,
-              dueAt: true,
               course: { select: { title: true } },
             },
           }),
@@ -148,7 +149,7 @@ class StudentService {
           lessonsOpened: activity._count,
           secondsSpent: activity._sum.secondsSpent ?? 0,
         },
-        deadlines,
+        pendingAssignments,
         scores,
         suggested: suggested.flatMap(({ course }) =>
           course.sections.flatMap(({ lessons }) =>
@@ -210,7 +211,11 @@ class StudentService {
         orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
         ...pagination(query),
       });
-      return paginated(items, await tx.notification.count({ where }), query);
+      const total = await tx.notification.count({ where });
+      const unreadCount = await tx.notification.count({
+        where: { userId, readAt: null },
+      });
+      return { ...paginated(items, total, query), unreadCount };
     });
   }
 
@@ -248,7 +253,7 @@ class StudentService {
         where: { enrollmentId },
       });
       if (existing) return existing;
-      const [remaining, lessonCount, quizzes] = await Promise.all([
+      const [remaining, lessonCount, quizzes, assignments] = await Promise.all([
         tx.lesson.count({
           where: { courseId, progress: { none: { enrollmentId } } },
         }),
@@ -262,7 +267,12 @@ class StudentService {
             },
           },
         }),
+        pendingAssignmentCount(tx, courseId, enrollmentId),
       ]);
+      if (assignments)
+        throw new ConflictException(
+          'Submit all course assignments before claiming a certificate.',
+        );
       if (!lessonCount || remaining || quizzes)
         throw new ConflictException(
           'Complete all lessons and pass all required quizzes before claiming a certificate.',
@@ -300,7 +310,7 @@ class StudentController {
   @Get('me/learning-dashboard')
   @Header('Cache-Control', 'no-store')
   @ApiOperation({
-    summary: 'Get personal learning activity, deadlines and scores',
+    summary: 'Get personal learning activity, pending assignments and scores',
   })
   dashboard(@CurrentActor() actor: Actor) {
     return this.student.dashboard(actor.userId);
@@ -313,23 +323,6 @@ class StudentController {
   })
   recommendations(@CurrentActor() actor: Actor) {
     return this.student.recommendations(actor.userId);
-  }
-
-  @Get('me/notifications')
-  @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'List your notifications' })
-  notifications(
-    @CurrentActor() actor: Actor,
-    @Query() query: PaginationQueryDto,
-  ) {
-    return this.student.notifications(actor.userId, query);
-  }
-
-  @Patch('me/notifications/:id/read')
-  @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Mark one of your notifications as read' })
-  read(@CurrentActor() actor: Actor, @Param('id', uuid) id: string) {
-    return this.student.read(actor.userId, id);
   }
 
   @Get('me/certificates')
@@ -356,9 +349,36 @@ class StudentController {
   }
 }
 
+@ApiTags('notifications')
+@ApiBearerAuth()
+@RequireRoles('STUDENT', 'INSTRUCTOR')
+@Controller()
+class NotificationsController {
+  constructor(
+    @Inject(StudentService) private readonly student: StudentService,
+  ) {}
+
+  @Get('me/notifications')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'List your notifications and total unread count' })
+  notifications(
+    @CurrentActor() actor: Actor,
+    @Query() query: PaginationQueryDto,
+  ) {
+    return this.student.notifications(actor.userId, query);
+  }
+
+  @Patch('me/notifications/:id/read')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Mark one of your notifications as read' })
+  read(@CurrentActor() actor: Actor, @Param('id', uuid) id: string) {
+    return this.student.read(actor.userId, id);
+  }
+}
+
 @Module({
   imports: [DatabaseModule],
-  controllers: [StudentController],
+  controllers: [StudentController, NotificationsController],
   providers: [StudentService],
 })
 export class StudentModule {}

@@ -174,12 +174,16 @@ export function Confirm({
   description,
   submit,
   reason,
+  reasonLabel = 'Reason',
+  confirmLabel = 'Confirm',
   destructive = false,
 }: {
   label: string;
   description: string;
   submit: (reason: string) => Promise<unknown>;
   reason?: boolean;
+  reasonLabel?: string;
+  confirmLabel?: string;
   destructive?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -221,7 +225,7 @@ export function Confirm({
         <ModalDescription>{description}</ModalDescription>
         <form className="space-y-4" onSubmit={confirm}>
           {reason && (
-            <Field label="Reason">
+            <Field label={reasonLabel}>
               <textarea
                 className={inputClass}
                 value={value}
@@ -250,7 +254,7 @@ export function Confirm({
               variant={destructive ? 'destructive' : 'default'}
               disabled={busy || (reason && !value.trim())}
             >
-              {busy ? 'Saving…' : 'Confirm'}
+              {busy ? 'Saving…' : confirmLabel}
             </Button>
           </div>
         </form>

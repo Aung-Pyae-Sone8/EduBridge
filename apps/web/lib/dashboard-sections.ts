@@ -12,6 +12,7 @@ export const dashboardSections = {
     { key: 'overview', title: 'Overview', path: '' },
     { key: 'courses', title: 'My courses', path: '/courses' },
     { key: 'create', title: 'Create course', path: '/create' },
+    { key: 'notifications', title: 'Notifications', path: '/notifications' },
     { key: 'account', title: 'Instructor profile', path: '/account' },
   ],
   ADMIN: [

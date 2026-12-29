@@ -24,14 +24,14 @@ If the email is missing, check your spam folder and confirm the invited address 
 
 In **Quizzes**, create a course-level quiz or link it to a lesson. Set its passing score and time limit. Choose whether to shuffle questions or answers and whether students must pass the quiz to earn a certificate. Add single-answer, multiple-answer, true/false, or short-answer questions. Set the correct options for objective questions and add explanations if needed. Use the quiz preview to check the questions before saving.
 
-In **Assignments**, add a title and instructions, then set the deadline in your local time. Enable written responses, PDFs, or both. If you allow resubmissions, students can replace ungraded work before the deadline.
+In **Assignments**, add a title and instructions. Students must submit every assignment to claim a certificate. They can submit at any time and do not need to wait for a grade. Enable written responses, PDFs, or both. Each student can submit only once, even when both formats are enabled.
 
 ## Submit, publish, and manage visibility
 
-1. Check that the course has at least one lesson, each lesson has content for its selected format, and every attachment is ready. Check that assignment deadlines will still be in the future when the course goes live.
+1. Check that the course has at least one lesson, each lesson has content for its selected format, and every attachment is ready.
 2. Choose **Submit for review**. Editing pauses while the review is pending.
 3. If rejected, read the reason in the course workspace, revise the draft, and resubmit. If approved, select **Publish course** to list it in the public catalog.
-4. First publication locks the curriculum and assessment definitions. Plan changes to lesson order, quiz questions, and assignment deadlines before publishing.
+4. First publication locks the curriculum and assessment definitions. Plan changes to lesson order, quiz questions, and assignment instructions before publishing.
 5. Use **Unpublish** to remove the course from the catalog and pause access for enrolled students. An approved course can be published again when it is eligible. **Archive course** is available for eligible courses outside publication and pending review, and preserves enrollment and grading history.
 
 ## Grade work and monitor the course
@@ -40,3 +40,7 @@ In **Assignments**, add a title and instructions, then set the deadline in your 
 - In **Assignments**, select the assignment and review the student's response or PDF. Enter the percentage grade and feedback, then publish the grade. Students can view the grade in the assignment and receive a notification.
 - Open **Enrollments** to see the students enrolled in the course and their completion. Open **Analytics** to review enrollment, lesson completion, learning time, and quiz performance.
 - Open **Instructor profile** to update your display name and select **Save changes**.
+
+## Report replies
+
+When an administrator replies to your course or lesson report, open **Notifications** in the instructor sidebar to read the full message. Choose **Mark as read** to clear it from the unread count.

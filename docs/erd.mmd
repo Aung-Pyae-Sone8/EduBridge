@@ -202,7 +202,7 @@ erDiagram
         UUID courseId FK
         String title
         String prompt
-        timestamptz dueAt
+        timestamptz dueAt "legacy only, nullable"
     }
     AssignmentSubmission {
         UUID enrollmentId PK, FK

@@ -44,18 +44,26 @@ export function ThemeToggle() {
   );
 }
 
-export function NotificationDropdown({ viewer }: { viewer: Viewer }) {
-  const student = viewer.role.code === 'STUDENT';
-  const query = useQuery({
-    queryKey: ['notifications', viewer.id, 'recent'],
+export function useRecentNotifications(
+  viewer?: Viewer | null,
+  refresh = false,
+) {
+  return useQuery({
+    queryKey: ['notifications', viewer?.id, 'recent'],
     queryFn: ({ signal }) =>
-      api<Page<Notification>>('/me/notifications', {
+      api<Page<Notification> & { unreadCount: number }>('/me/notifications', {
         signal,
         params: { limit: 3 },
       }),
-    enabled: student,
+    enabled:
+      viewer?.role.code === 'STUDENT' || viewer?.role.code === 'INSTRUCTOR',
+    refetchInterval: refresh ? 60_000 : false,
   });
-  if (!student) return null;
+}
+
+export function NotificationDropdown({ viewer }: { viewer: Viewer }) {
+  const query = useRecentNotifications(viewer);
+  if (viewer.role.code === 'ADMIN') return null;
   return (
     <Menu>
       <MenuTrigger asChild>
@@ -85,7 +93,9 @@ export function NotificationDropdown({ viewer }: { viewer: Viewer }) {
                   className={item.readAt ? '' : 'font-semibold text-foreground'}
                   key={item.id}
                 >
-                  {item.message}
+                  <span className="line-clamp-3 whitespace-pre-line wrap-anywhere">
+                    {item.message}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -94,7 +104,9 @@ export function NotificationDropdown({ viewer }: { viewer: Viewer }) {
           )}
         </div>
         <MenuItem asChild>
-          <Link href="/student/notifications">View all notifications</Link>
+          <Link href={dashboard(viewer.role.code) + '/notifications'}>
+            View all notifications
+          </Link>
         </MenuItem>
       </MenuContent>
     </Menu>

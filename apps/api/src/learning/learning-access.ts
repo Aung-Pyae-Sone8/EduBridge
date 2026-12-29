@@ -56,3 +56,13 @@ export async function scopedLesson(
   if (!lesson) throw new NotFoundException('Lesson not found');
   return lesson;
 }
+
+export function pendingAssignmentCount(
+  tx: Prisma.TransactionClient,
+  courseId: string,
+  enrollmentId: string,
+) {
+  return tx.assignment.count({
+    where: { courseId, submissions: { none: { enrollmentId } } },
+  });
+}

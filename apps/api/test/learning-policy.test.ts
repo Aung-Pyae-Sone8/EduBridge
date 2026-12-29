@@ -130,32 +130,19 @@ test('progress percentages and heartbeat credit are server bounded', () => {
   assert.equal(creditedSeconds(start, new Date(-1000)), 0);
 });
 
-test('assignment deadlines and optimistic submission revisions are enforced', () => {
-  const deadline = new Date(10000);
-  const now = new Date(9999);
-  const rules = { dueAt: deadline, allowResubmission: true };
-  validateSubmission(rules, null, 0, now);
-  validateSubmission(rules, { revision: 1, gradedAt: null }, 1, now);
+test('assignments only accept an initial submission', () => {
+  validateSubmission(null, 0);
+  assert.throws(() => validateSubmission(null, 1), ConflictException);
   assert.throws(
-    () => validateSubmission(rules, null, 0, deadline),
+    () => validateSubmission({ revision: 1 }, 0),
     ConflictException,
   );
   assert.throws(
-    () => validateSubmission(rules, { revision: 2, gradedAt: null }, 1, now),
+    () => validateSubmission({ revision: 1 }, 1),
     ConflictException,
   );
   assert.throws(
-    () => validateSubmission(rules, { revision: 1, gradedAt: now }, 1, now),
-    ConflictException,
-  );
-  assert.throws(
-    () =>
-      validateSubmission(
-        { ...rules, allowResubmission: false },
-        { revision: 1, gradedAt: null },
-        1,
-        now,
-      ),
+    () => validateSubmission({ revision: 2 }, 2),
     ConflictException,
   );
 });

@@ -7,11 +7,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import type {
-  Assignment,
-  AssignmentSubmission,
-  Prisma,
-} from '../../generated/prisma/client.js';
+import type { Prisma } from '../../generated/prisma/client.js';
 import type { Actor } from '../auth/authorization.js';
 import {
   paginated,
@@ -45,18 +41,13 @@ const submissionView = {
 } satisfies Prisma.AssignmentSubmissionSelect;
 
 export function validateSubmission(
-  assignment: Pick<Assignment, 'dueAt' | 'allowResubmission'>,
-  previous: Pick<AssignmentSubmission, 'revision' | 'gradedAt'> | null,
-  revision: number,
-  now: Date,
+  previous: { revision: number } | null,
+  expectedRevision = 0,
 ) {
-  if (now >= assignment.dueAt)
-    throw new ConflictException('Assignment deadline has passed');
-  if (previous?.gradedAt || (previous && !assignment.allowResubmission)) {
-    throw new ConflictException('This submission cannot be replaced');
-  }
-  if ((previous?.revision ?? 0) !== revision)
-    throw new ConflictException('Submission revision changed');
+  if (previous || expectedRevision !== 0)
+    throw new ConflictException(
+      'Only one submission is allowed per assignment.',
+    );
 }
 
 @Injectable()
@@ -85,15 +76,11 @@ export class AssignmentsService {
         const course = await ownedCourse(tx, actor, courseId, true);
         const data = {
           ...input,
-          dueAt: new Date(input.dueAt),
           allowFile: input.allowFile ?? true,
           allowText: input.allowText ?? false,
-          allowResubmission: input.allowResubmission ?? true,
         };
         if (!data.allowFile && !data.allowText)
           throw new BadRequestException('Enable a submission format');
-        if (!(data.dueAt > (await serverTime(tx))))
-          throw new BadRequestException('Deadline must be in the future');
         if (id) await this.assignment(tx, courseId, id);
         const result = id
           ? await tx.assignment.update({ where: { id }, data })
@@ -128,7 +115,7 @@ export class AssignmentsService {
       const items = await tx.assignment.findMany({
         where,
         ...pagination(query),
-        orderBy: [{ dueAt: 'asc' }, { id: 'asc' }],
+        orderBy: [{ title: 'asc' }, { id: 'asc' }],
       });
       return paginated(items, await tx.assignment.count({ where }), query);
     });
@@ -167,14 +154,9 @@ export class AssignmentsService {
           throw new BadRequestException('Assignment does not accept files');
         const prior = await tx.assignmentSubmission.findUnique({
           where: { enrollmentId_assignmentId: { enrollmentId, assignmentId } },
-          select: { revision: true, gradedAt: true },
+          select: { revision: true },
         });
-        validateSubmission(
-          assignment,
-          prior,
-          prior?.revision ?? 0,
-          await serverTime(tx),
-        );
+        validateSubmission(prior);
       },
     });
   }
@@ -196,7 +178,11 @@ export class AssignmentsService {
       const where = {
         enrollmentId_assignmentId: { enrollmentId, assignmentId },
       };
-      const previous = await tx.assignmentSubmission.findUnique({ where });
+      const previous = await tx.assignmentSubmission.findUnique({
+        where,
+        select: { revision: true },
+      });
+      validateSubmission(previous, input.expectedRevision);
       if (
         (input.assetId && !assignment.allowFile) ||
         (input.text && !assignment.allowText)
@@ -213,16 +199,13 @@ export class AssignmentsService {
           throw new NotFoundException('Assignment PDF not found');
       }
       const now = await serverTime(tx);
-      validateSubmission(assignment, previous, input.expectedRevision, now);
       const payload = {
         assetId: input.assetId ?? null,
         text: input.text ?? null,
         submittedAt: now,
       };
-      return tx.assignmentSubmission.upsert({
-        where,
-        create: { ...payload, enrollmentId, assignmentId, courseId },
-        update: { ...payload, revision: { increment: 1 } },
+      return tx.assignmentSubmission.create({
+        data: { ...payload, enrollmentId, assignmentId, courseId },
         select: submissionView,
       });
     });

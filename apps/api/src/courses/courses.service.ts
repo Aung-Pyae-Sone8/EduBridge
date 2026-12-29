@@ -1,4 +1,3 @@
-import { serverTime } from '../database/database-time.js';
 import { requireActiveActor } from '../auth/account-lock.js';
 import {
   BadRequestException,
@@ -407,7 +406,7 @@ export class CoursesService {
       if (!visible && !course.publishedAt)
         throw new ConflictException('Course has never been published');
       if (visible && course.status !== 'PUBLISHED')
-        await this.validateContent(tx, id, !course.publishedAt);
+        await this.validateContent(tx, id);
       return tx.course.update({
         where: { id },
         data: {
@@ -469,7 +468,6 @@ export class CoursesService {
   private async validateContent(
     tx: Prisma.TransactionClient,
     courseId: string,
-    checkDeadlines = true,
   ) {
     if (!(await tx.lesson.count({ where: { courseId } })))
       throw new ConflictException('Course must contain a lesson');
@@ -488,16 +486,6 @@ export class CoursesService {
     if (invalid)
       throw new ConflictException(
         'Lessons need content matching their format and ready resources',
-      );
-    if (
-      checkDeadlines &&
-      (await tx.assignment.findFirst({
-        where: { courseId, dueAt: { lte: await serverTime(tx) } },
-        select: { id: true },
-      }))
-    )
-      throw new ConflictException(
-        'Assignment deadlines must be in the future before first publication',
       );
   }
 }

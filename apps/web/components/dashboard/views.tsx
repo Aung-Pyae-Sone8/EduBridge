@@ -379,9 +379,12 @@ export function DashboardView({
   const { data: viewer } = useViewer();
   if (!viewer || viewer.role.code !== role) return <LoadingRows />;
   if (screen === 'account') return <Account key={viewer.id} viewer={viewer} />;
+  if (
+    screen === 'notifications' ||
+    (role === 'STUDENT' && screen === 'certificates')
+  )
+    return <StudentRecords key={screen} viewerId={viewer.id} kind={screen} />;
   if (role === 'STUDENT') {
-    if (screen === 'notifications' || screen === 'certificates')
-      return <StudentRecords key={screen} viewerId={viewer.id} kind={screen} />;
     return <StudentCourses viewer={viewer} overview={screen === 'overview'} />;
   }
   if (role === 'INSTRUCTOR') {

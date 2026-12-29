@@ -77,8 +77,8 @@ export function Assessments({
                       <div>
                         <p className="font-semibold">{item.title}</p>
                         <p className="text-sm text-muted-foreground">
-                          {'dueAt' in item
-                            ? `Due ${dateLabel(item.dueAt)}`
+                          {'allowText' in item
+                            ? 'Required for certificate'
                             : `Pass at ${item.passPercent}% · ${item.timeLimitSeconds} seconds`}
                         </p>
                       </div>
@@ -166,7 +166,7 @@ export function Assessments({
         (() => {
           const item = list.data?.items.find(
             (item): item is Assignment =>
-              item.id === selected && 'dueAt' in item,
+              item.id === selected && 'allowText' in item,
           );
           return (
             item && (
@@ -834,22 +834,12 @@ const assignmentSchema = z
   .object({
     title,
     prompt: z.string().trim().min(1).max(8000),
-    dueAt: z.iso.datetime(),
     allowText: z.boolean(),
     allowFile: z.boolean(),
-    allowResubmission: z.boolean(),
   })
   .refine((input) => input.allowText || input.allowFile, {
     message: 'Choose at least one submission format.',
   });
-
-function localDate(date?: string) {
-  if (!date) return undefined;
-  const value = new Date(date);
-  return new Date(value.getTime() - value.getTimezoneOffset() * 60_000)
-    .toISOString()
-    .slice(0, 16);
-}
 
 function AssignmentEditor({
   viewerId,
@@ -874,13 +864,10 @@ function AssignmentEditor({
       <ValidatedForm
         schema={assignmentSchema}
         read={(form) => {
-          const due = new Date(String(form.get('dueAt')));
           return {
             ...Object.fromEntries(form),
-            dueAt: Number.isFinite(due.getTime()) ? due.toISOString() : '',
             allowText: form.has('allowText'),
             allowFile: form.has('allowFile'),
-            allowResubmission: form.has('allowResubmission'),
           };
         }}
         save={(data) =>
@@ -914,15 +901,6 @@ function AssignmentEditor({
             maxLength={8000}
           />
         </Field>
-        <Field label="Deadline in your local time">
-          <input
-            name="dueAt"
-            className={inputClass}
-            type="datetime-local"
-            defaultValue={localDate(assignment?.dueAt)}
-            required
-          />
-        </Field>
         <Check
           label="Accept written responses"
           name="allowText"
@@ -933,11 +911,9 @@ function AssignmentEditor({
           name="allowFile"
           checked={assignment?.allowFile ?? true}
         />
-        <Check
-          label="Allow resubmissions before grading"
-          name="allowResubmission"
-          checked={assignment?.allowResubmission ?? true}
-        />
+        <p className="text-sm text-muted-foreground">
+          Each student can submit this assignment only once.
+        </p>
       </ValidatedForm>
     </Block>
   );
@@ -972,8 +948,7 @@ function Grading({
                       </summary>
                       <div className="mt-3 space-y-3">
                         <p className="text-sm text-muted-foreground">
-                          Submitted {dateLabel(item.submittedAt)} · Revision{' '}
-                          {item.revision}
+                          Submitted {dateLabel(item.submittedAt)}
                         </p>
                         {item.text && (
                           <p className="whitespace-pre-wrap break-words">
@@ -1056,7 +1031,7 @@ function GradeForm({
       {draft && (
         <Confirm
           label={`Publish ${draft.gradePercent}% grade`}
-          description={`Publish this grade and feedback for revision ${item.revision}. Students can see it immediately.`}
+          description="Publish this grade and feedback. Students can see it immediately."
           submit={async () => {
             try {
               await grade.mutateAsync({

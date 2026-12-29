@@ -71,6 +71,7 @@ export type Report = {
   createdAt: string;
   resolvedAt: string | null;
   resolution: string | null;
+  reporterNotified: boolean;
   course: { id: string; title: string; status: string };
   lesson: { id: string; title: string } | null;
   reporter: { displayName: string };

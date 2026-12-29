@@ -79,6 +79,7 @@ export type Page<T> = {
   };
 };
 export type Enrollment = {
+  pendingAssignments?: number;
   id: string;
   courseId: string;
   enrolledAt: string;

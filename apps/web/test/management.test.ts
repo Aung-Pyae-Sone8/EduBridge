@@ -20,6 +20,10 @@ test('the management navigation recognizes role-specific course sections', () =>
   );
   assert.equal(dashboardLocation('ADMIN', ['moderation', id])?.id, id);
   assert.equal(dashboardLocation('INSTRUCTOR', ['reports']), null);
+  assert.equal(
+    dashboardLocation('INSTRUCTOR', ['notifications'])?.screen,
+    'notifications',
+  );
 });
 
 test('removing admin analytics preserves the overview and instructor analytics', () => {

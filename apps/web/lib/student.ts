@@ -23,11 +23,10 @@ export type StudentDashboard = {
     enrollment: { course: { title: string } };
   })[];
   activity: { lessonsOpened: number; secondsSpent: number };
-  deadlines: {
+  pendingAssignments: {
     id: string;
     courseId: string;
     title: string;
-    dueAt: string;
     course: { title: string };
   }[];
   scores: {
@@ -128,10 +127,8 @@ export type Assignment = {
   id: string;
   title: string;
   prompt: string;
-  dueAt: string;
   allowFile: boolean;
   allowText: boolean;
-  allowResubmission: boolean;
   submission: null | {
     revision: number;
     text: string | null;

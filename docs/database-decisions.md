@@ -14,7 +14,7 @@ Each account has one role, with seeded permission mappings. Shared-PK profiles e
 
 ## 4. Freeze published learning structure
 
-Freeze curriculum, resources, grading rules and deadlines at publication. Allow listing metadata and moderation changes. Progress denominator, attempt results and certificates then remain meaningful for the same course. Author a replacement as a new course when structural changes are needed. Add explicit revisions and pin enrollments to them if future requirements call for upgrades within one course identity.
+Freeze curriculum, resources, grading rules and quiz time limits at publication. Allow listing metadata and moderation changes. Progress denominator, attempt results and certificates then remain meaningful for the same course. Author a replacement as a new course when structural changes are needed. Add explicit revisions and pin enrollments to them if future requirements call for upgrades within one course identity.
 
 ## 5. Keep lifecycle state specific to the entity
 

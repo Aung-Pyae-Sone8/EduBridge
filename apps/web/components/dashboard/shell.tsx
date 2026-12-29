@@ -22,6 +22,7 @@ import {
   NotificationDropdown,
   ProfileDropdown,
   ThemeToggle,
+  useRecentNotifications,
 } from '@/components/site/account-controls';
 import { Brand } from '@/components/site/brand';
 import { Button } from '@/components/ui/button';
@@ -60,7 +61,15 @@ const icons = {
   reports: Flag,
 } satisfies Record<DashboardScreen, typeof LayoutDashboard>;
 
-export function Sidebar({ role, close }: { role: Role; close?: () => void }) {
+export function Sidebar({
+  role,
+  close,
+  unreadCount = 0,
+}: {
+  role: Role;
+  close?: () => void;
+  unreadCount?: number;
+}) {
   const pathname = usePathname();
   const active = activeSection(role, pathname);
   return (
@@ -88,6 +97,12 @@ export function Sidebar({ role, close }: { role: Role; close?: () => void }) {
             >
               <Icon className="size-[18px] shrink-0" aria-hidden="true" />{' '}
               {section.title}
+              {section.key === 'notifications' && unreadCount > 0 && (
+                <span className="ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold text-primary-foreground tabular-nums">
+                  {unreadCount}
+                  <span className="sr-only"> unread</span>
+                </span>
+              )}
             </Link>
           );
         })}
@@ -121,6 +136,10 @@ export function DashboardShell({
   const [menu, setMenu] = useState(false);
   const viewer = session.data;
   const correct = viewer?.role.code === role;
+  const { data: notifications } = useRecentNotifications(
+    correct ? viewer : null,
+    true,
+  );
   const home = dashboard(role);
   useEffect(() => {
     if (!session.isSuccess) return;
@@ -167,7 +186,7 @@ export function DashboardShell({
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[236px_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-dvh border-r bg-card px-4 py-5 lg:block">
-        <Sidebar role={role} />
+        <Sidebar role={role} unreadCount={notifications?.unreadCount} />
       </aside>
       <div className="min-w-0">
         <header className="sticky top-0 z-20 border-b bg-card">
@@ -192,7 +211,11 @@ export function DashboardShell({
                     <ModalDescription className="sr-only">
                       Workspace pages and the public course catalog
                     </ModalDescription>
-                    <Sidebar role={role} close={() => setMenu(false)} />
+                    <Sidebar
+                      role={role}
+                      unreadCount={notifications?.unreadCount}
+                      close={() => setMenu(false)}
+                    />
                   </ModalContent>
                 </Modal>
               </div>

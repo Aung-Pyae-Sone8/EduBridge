@@ -17,7 +17,7 @@ If the verification code is missing or expired, check your spam folder and use *
 3. Sign in as a student, then choose **Enroll for free** on the course page.
 4. In the student dashboard, go to **My courses** and choose **Open course**. The course overview shows the curriculum, quizzes, and assignments.
 
-To report a published course, open its public detail page while signed in, choose **Report course**, and enter a reason. To report an individual lesson, choose **Report lesson** in its public preview or beside the completion button in your enrolled course. You can file one report per course and one per lesson. Submitting again keeps your original reason.
+To report a published course, open its public detail page while signed in, choose **Report course**, and enter a reason. To report an individual lesson, choose **Report lesson** in its public preview or beside the completion button in your enrolled course. You can file one report per course and one per lesson. Submitting again keeps your original reason. If an administrator replies, open **Notifications** to read the response and mark it as read.
 
 ## Study and track your progress
 
@@ -31,14 +31,14 @@ To report a published course, open its public detail page while signed in, choos
 1. Open a quiz from the course overview or its linked lesson. Each quiz allows one attempt. Choose **Start quiz** when ready. You can use **Resume attempt** until the timer expires. Submitting or running out of time ends your attempt, even if you did not pass.
 2. Answer the questions before the timer expires, then choose **Submit quiz** and **Confirm submission**. Unsubmitted answers are saved in the browser when local storage is available. Use the same browser to resume a draft.
 3. Review the submitted result and any explanations. Written answers may be pending until the instructor grades them.
-4. Open an assignment from the course overview. Read the instructions and deadline, then submit a written response or one PDF, according to the formats the instructor accepts. PDFs are limited to 15 MiB.
-5. If the instructor enables resubmission, you can replace your work before the deadline while it is still ungraded. Open the assignment again to see its grade and feedback.
+4. Open an assignment from the course overview. Read the instructions, then submit a written response or one PDF, according to the formats the instructor accepts. PDFs are limited to 15 MiB.
+5. Check your work carefully before choosing **Submit assignment**. You can submit only once. Open the assignment again to see its grade and feedback.
 
 Open **Notifications** in the student dashboard for quiz and assignment grade updates. Select **Mark as read** after reviewing an update.
 
 ## Claim a certificate
 
-Complete every lesson and pass each quiz that the course requires for certification. Return to the course overview and select **Claim certificate**. Select **Download PDF** to save a landscape A4 copy. You can also view and download previously claimed certificates from **Certificates** in the student dashboard.
+Complete every lesson, pass each required quiz and submit every assignment in the course. Assignments have no deadline. A submission counts immediately, even while it awaits grading. Return to the course overview and select **Claim certificate**. Select **Download PDF** to save a landscape A4 copy. You can also view and download previously claimed certificates from **Certificates** in the student dashboard.
 
 ## Manage your profile and resolve access issues
 

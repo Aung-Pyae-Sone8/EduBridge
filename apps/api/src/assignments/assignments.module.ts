@@ -101,8 +101,7 @@ class StudentAssignmentController {
   @Put(':assignmentId/submission')
   @Header('Cache-Control', 'no-store')
   @ApiOperation({
-    summary:
-      'Submit text or a scoped PDF, or replace the current ungraded revision before the deadline',
+    summary: 'Submit text or a scoped PDF once per assignment',
   })
   submit(
     @CurrentActor() actor: Actor,
@@ -149,7 +148,7 @@ class InstructorAssignmentController {
 
   @Post()
   @ApiOperation({
-    summary: 'Create an assignment with deadline and submission rules',
+    summary: 'Create an assignment with submission rules',
   })
   create(
     @CurrentActor() actor: Actor,
